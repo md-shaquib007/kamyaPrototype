@@ -1,0 +1,1154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Kamya · Health coach</title>
+  <script>
+    try {
+      const params = new URLSearchParams(location.search);
+      if (!localStorage.getItem("kamyaHealthProfile:v1") && !params.has("skipOnboarding")) {
+        location.replace("/kamya/onboarding.html");
+      }
+    } catch {}
+  </script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #f8f7ff;
+      --muted: #aaa7ba;
+      --violet: #a78bfa;
+      --violet-2: #7c3aed;
+      --mint: #74f5c5;
+      --panel: rgba(19, 16, 31, .78);
+      --line: rgba(255,255,255,.1);
+    }
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; margin: 0; }
+    body {
+      min-height: 100vh;
+      overflow-x: hidden;
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 22% 18%, rgba(124,58,237,.26), transparent 31rem),
+        radial-gradient(circle at 82% 78%, rgba(23,203,153,.12), transparent 28rem),
+        #08070e;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: .28;
+      background-image: radial-gradient(rgba(255,255,255,.34) .7px, transparent .7px);
+      background-size: 28px 28px;
+      mask-image: linear-gradient(to bottom, black, transparent 82%);
+    }
+    button { font: inherit; }
+    .shell {
+      width: min(1120px, calc(100% - 32px));
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: 28px 0 max(28px, env(safe-area-inset-bottom));
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 24px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      border-radius: 15px;
+      color: #0b0712;
+      font-weight: 900;
+      background: linear-gradient(145deg, #c4b5fd, #74f5c5);
+      box-shadow: 0 12px 38px rgba(124,58,237,.28);
+    }
+    .brand strong { display: block; font-size: 1.04rem; }
+    .brand span { color: var(--muted); font-size: .82rem; }
+    .privacy {
+      color: var(--muted);
+      font-size: .8rem;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 8px 12px;
+      background: rgba(255,255,255,.035);
+    }
+    main {
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(300px, .48fr);
+      gap: 18px;
+    }
+    .call, .notes {
+      position: relative;
+      min-height: 0;
+      border: 1px solid var(--line);
+      border-radius: 30px;
+      background: var(--panel);
+      backdrop-filter: blur(24px);
+      box-shadow: 0 26px 90px rgba(0,0,0,.35);
+    }
+    .call {
+      overflow: hidden;
+      display: grid;
+      grid-template-rows: 1fr auto;
+      min-height: 680px;
+    }
+    .call::before {
+      content: "";
+      position: absolute;
+      width: 420px;
+      height: 420px;
+      border-radius: 50%;
+      left: 50%;
+      top: 43%;
+      transform: translate(-50%,-50%);
+      background: radial-gradient(circle, rgba(167,139,250,.2), rgba(124,58,237,.05) 48%, transparent 70%);
+      pointer-events: none;
+    }
+    .presence {
+      position: relative;
+      display: grid;
+      place-items: center;
+      align-content: center;
+      gap: 22px;
+      padding: 40px;
+      text-align: center;
+    }
+    .orb-wrap { position: relative; width: 230px; height: 230px; display: grid; place-items: center; }
+    .ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 1px solid rgba(196,181,253,.28);
+      transform: scale(.82);
+      opacity: .4;
+      transition: .35s ease;
+    }
+    .orb {
+      width: 152px;
+      height: 152px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 3.4rem;
+      font-weight: 800;
+      color: white;
+      background:
+        radial-gradient(circle at 33% 28%, rgba(255,255,255,.92) 0 3%, transparent 22%),
+        linear-gradient(145deg, #bca8ff, #7956ef 48%, #3a1c88);
+      box-shadow:
+        0 0 0 10px rgba(167,139,250,.06),
+        0 30px 80px rgba(108,70,220,.44),
+        inset -20px -28px 40px rgba(30,9,82,.38);
+      transition: transform .25s ease, filter .25s ease;
+    }
+    .call[data-state="listening"] .ring { animation: breathe 1.7s ease-in-out infinite; opacity: .85; }
+    .call[data-state="listening"] .orb { filter: saturate(1.15); }
+    .call[data-state="thinking"] .orb { animation: think 1.2s ease-in-out infinite; }
+    .call[data-state="speaking"] .ring { animation: speak 1s ease-out infinite; border-color: rgba(116,245,197,.7); }
+    .call[data-state="speaking"] .orb { box-shadow: 0 0 0 10px rgba(116,245,197,.06), 0 30px 90px rgba(74,225,181,.28); }
+    @keyframes breathe { 50% { transform: scale(1); opacity: .25; } }
+    @keyframes think { 50% { transform: scale(.96) rotate(3deg); } }
+    @keyframes speak { from { transform: scale(.77); opacity: 1; } to { transform: scale(1.05); opacity: 0; } }
+    .presence h1 { margin: 0; font-size: clamp(2rem, 5vw, 3.75rem); letter-spacing: -.055em; }
+    .presence p { margin: -10px 0 0; color: var(--muted); font-size: 1rem; }
+    .voice-engine {
+      width: min(100%, 680px);
+      margin: -3px 0 0;
+      padding: 0;
+      border: 0;
+    }
+    .voice-engine legend {
+      width: 100%;
+      margin-bottom: 10px;
+      color: #8f8a9d;
+      font-size: .72rem;
+      font-weight: 720;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+    .voice-engine-options {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 9px;
+    }
+    .voice-option {
+      position: relative;
+      min-width: 0;
+      cursor: pointer;
+    }
+    .voice-option input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .voice-option-card {
+      min-height: 66px;
+      padding: 11px 13px;
+      display: grid;
+      align-content: center;
+      gap: 3px;
+      text-align: left;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      color: #d8d4e2;
+      background: rgba(255,255,255,.04);
+      transition: border-color .2s ease, background .2s ease, transform .2s ease;
+    }
+    .voice-option-card strong { font-size: .84rem; }
+    .voice-option-card small { color: #898493; font-size: .7rem; line-height: 1.25; }
+    .voice-option:hover .voice-option-card { transform: translateY(-1px); background: rgba(255,255,255,.07); }
+    .voice-option input:focus-visible + .voice-option-card { outline: 2px solid #c4b5fd; outline-offset: 2px; }
+    .voice-option input:checked + .voice-option-card {
+      border-color: rgba(167,139,250,.72);
+      color: white;
+      background: linear-gradient(145deg, rgba(124,58,237,.24), rgba(116,245,197,.08));
+      box-shadow: inset 0 0 0 1px rgba(196,181,253,.08);
+    }
+    .voice-engine:disabled { opacity: .62; }
+    .voice-engine:disabled .voice-option { cursor: default; }
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 34px;
+      padding: 8px 13px;
+      border-radius: 999px;
+      color: #d9d6e6;
+      background: rgba(255,255,255,.055);
+      border: 1px solid var(--line);
+      font-size: .82rem;
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: #74707f; }
+    .call[data-state="listening"] .dot { background: var(--mint); box-shadow: 0 0 12px var(--mint); }
+    .call[data-state="thinking"] .dot { background: var(--violet); box-shadow: 0 0 12px var(--violet); }
+    .call[data-state="speaking"] .dot { background: #fff; box-shadow: 0 0 12px #fff; }
+    .controls {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 22px;
+      border-top: 1px solid var(--line);
+      background: rgba(6,5,12,.42);
+    }
+    .control {
+      min-width: 54px;
+      height: 54px;
+      padding: 0 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      color: var(--ink);
+      background: rgba(255,255,255,.06);
+      cursor: pointer;
+      transition: .2s ease;
+    }
+    .control:hover { transform: translateY(-2px); background: rgba(255,255,255,.1); }
+    .control.primary {
+      min-width: 170px;
+      color: #10091d;
+      border: 0;
+      font-weight: 750;
+      background: linear-gradient(135deg, #c4b5fd, #8b5cf6);
+      box-shadow: 0 12px 36px rgba(124,58,237,.28);
+    }
+    .control.danger { color: #ffb7bd; background: rgba(244,63,94,.12); }
+    .control[hidden] { display: none; }
+    .notes {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      overflow: hidden;
+    }
+    .notes-head { padding: 25px 24px 18px; border-bottom: 1px solid var(--line); }
+    .notes-head h2 { margin: 0 0 6px; font-size: 1rem; }
+    .notes-head p { margin: 0; color: var(--muted); font-size: .82rem; line-height: 1.5; }
+    .conversation {
+      min-height: 0;
+      overflow: auto;
+      padding: 22px 20px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      scrollbar-width: thin;
+    }
+    .empty { margin: auto 0; text-align: center; color: #767281; font-size: .88rem; line-height: 1.55; }
+    .bubble {
+      max-width: 92%;
+      padding: 12px 14px;
+      border-radius: 16px 16px 16px 5px;
+      color: #eae7f4;
+      background: rgba(255,255,255,.065);
+      border: 1px solid rgba(255,255,255,.07);
+      font-size: .9rem;
+      line-height: 1.5;
+    }
+    .bubble.user {
+      align-self: flex-end;
+      border-radius: 16px 16px 5px 16px;
+      color: #140a24;
+      background: #b9a4ff;
+      border-color: transparent;
+    }
+    .bubble.partial { opacity: .58; font-style: italic; }
+    .error {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      z-index: 5;
+      max-width: min(560px, calc(100% - 28px));
+      transform: translateX(-50%);
+      padding: 12px 16px;
+      border: 1px solid rgba(251,113,133,.35);
+      border-radius: 14px;
+      color: #ffd5d9;
+      background: rgba(83,15,28,.92);
+      box-shadow: 0 14px 45px rgba(0,0,0,.4);
+    }
+    .error[hidden] { display: none; }
+    @media (max-width: 820px) {
+      .shell { width: min(100% - 20px, 620px); padding-top: 14px; }
+      .privacy { display: none; }
+      main { grid-template-columns: 1fr; }
+      .call { min-height: min(680px, calc(100vh - 98px)); }
+      .notes { min-height: 380px; }
+      .orb-wrap { width: 190px; height: 190px; }
+      .orb { width: 128px; height: 128px; font-size: 2.8rem; }
+      .presence { padding-inline: 20px; }
+      .voice-engine-options { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+    }
+
+    /* Final Kamya call surface: one Gemini voice, one responsive motile. */
+    html, body { width: 100%; height: 100%; overflow: hidden; }
+    body {
+      background: #000;
+      isolation: isolate;
+    }
+    body::before {
+      opacity: .16;
+      background:
+        radial-gradient(circle at 50% 44%, rgba(255, 125, 34, .055), transparent 28rem),
+        radial-gradient(circle at 50% 100%, rgba(255, 255, 255, .035), transparent 32rem);
+      mask-image: none;
+    }
+    .shell {
+      width: 100%;
+      min-height: 100dvh;
+      margin: 0;
+      padding: 0;
+      display: block;
+    }
+    main {
+      width: 100%;
+      min-height: 100dvh;
+      display: block;
+    }
+    .call {
+      width: 100%;
+      min-height: 100dvh;
+      overflow: hidden;
+      display: grid;
+      grid-template-rows: 1fr auto;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      backdrop-filter: none;
+      box-shadow: none;
+    }
+    .call::before { display: none; }
+    .presence {
+      min-height: 0;
+      padding: max(32px, env(safe-area-inset-top)) 24px 20px;
+      gap: clamp(28px, 5vh, 54px);
+    }
+    .motile-wrap {
+      --voice-level: 0;
+      --voice-peak: 0;
+      position: relative;
+      width: clamp(250px, 28vw, 356px);
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      contain: layout paint style;
+    }
+    .motile-halo {
+      position: absolute;
+      inset: 4%;
+      border-radius: 50%;
+      opacity: calc(.08 + var(--voice-level) * .28);
+      transform: scale(calc(1.04 + var(--voice-level) * .22));
+      background: radial-gradient(circle, rgba(255, 128, 35, .22), rgba(255, 235, 204, .06) 48%, transparent 72%);
+      filter: blur(calc(20px + var(--voice-peak) * 16px));
+      transition: opacity 140ms linear;
+      will-change: opacity, transform, filter;
+    }
+    .motile {
+      position: relative;
+      width: 82%;
+      aspect-ratio: 1;
+      overflow: hidden;
+      border-radius: 50%;
+      transform: translateZ(0);
+      background:
+        radial-gradient(ellipse at 48% 76%, rgba(255, 253, 246, 1) 0 27%, rgba(255, 247, 229, .98) 43%, transparent 64%),
+        radial-gradient(ellipse at 40% 53%, rgba(255, 184, 92, .82), transparent 51%),
+        linear-gradient(180deg, #ff7017 0%, #ff7619 37%, #ff9a42 54%, #fff3d8 76%, #fffaf0 100%);
+      box-shadow:
+        0 0 calc(18px + var(--voice-level) * 34px) rgba(255, 117, 22, calc(.09 + var(--voice-level) * .18)),
+        inset 0 -18px 42px rgba(255, 255, 255, .2);
+      will-change: transform, border-radius, filter;
+    }
+    .motile::before {
+      content: "";
+      position: absolute;
+      inset: 28% -10% 13%;
+      opacity: calc(.68 + var(--voice-level) * .24);
+      background:
+        radial-gradient(ellipse at 26% 58%, rgba(255,255,255,.92), transparent 33%),
+        radial-gradient(ellipse at 73% 62%, rgba(255,250,238,.9), transparent 38%);
+      filter: blur(calc(13px - var(--voice-level) * 4px));
+      transform: translateY(calc(var(--voice-level) * -7%));
+      will-change: opacity, filter, transform;
+    }
+    .motile::after {
+      content: "";
+      position: absolute;
+      inset: -8%;
+      opacity: .34;
+      background: radial-gradient(ellipse at 32% 24%, rgba(255,255,255,.28), transparent 28%);
+      mix-blend-mode: screen;
+    }
+    .call[data-state="idle"] .motile,
+    .call[data-state="listening"] .motile {
+      animation: motile-rest 6.4s ease-in-out infinite;
+    }
+    .call[data-state="thinking"] .motile {
+      animation: motile-think 2.8s ease-in-out infinite;
+      filter: saturate(1.05) brightness(.94);
+    }
+    .call[data-state="speaking"] .motile,
+    .call.voice-active .motile { animation: none; }
+    @keyframes motile-rest {
+      0%, 100% { transform: scale(.985); border-radius: 50% 49% 51% 48% / 49% 51% 48% 52%; }
+      50% { transform: scale(1.015); border-radius: 48% 52% 49% 51% / 51% 48% 52% 49%; }
+    }
+    @keyframes motile-think {
+      0%, 100% { transform: scale(.98) rotate(-1deg); border-radius: 49% 51% 47% 53% / 52% 48% 51% 49%; }
+      50% { transform: scale(1.025) rotate(1deg); border-radius: 53% 47% 52% 48% / 47% 53% 48% 52%; }
+    }
+    .status {
+      position: absolute !important;
+      width: 1px !important;
+      height: 1px !important;
+      padding: 0 !important;
+      margin: -1px !important;
+      overflow: hidden !important;
+      clip: rect(0, 0, 0, 0) !important;
+      white-space: nowrap !important;
+      border: 0 !important;
+    }
+    .dot { background: #5f5f5f; }
+    .call[data-state="listening"] .dot { background: #ff7a1a; box-shadow: 0 0 12px rgba(255,122,26,.8); }
+    .call[data-state="thinking"] .dot { background: #ffd9ad; box-shadow: 0 0 12px rgba(255,217,173,.58); }
+    .call[data-state="speaking"] .dot { background: #fff4df; box-shadow: 0 0 14px rgba(255,175,83,.9); }
+    .controls {
+      width: auto;
+      min-height: 76px;
+      margin: 0 auto max(18px, env(safe-area-inset-bottom));
+      padding: 10px;
+      border: 1px solid rgba(255,255,255,.09);
+      border-radius: 999px;
+      background: rgba(25,25,25,.88);
+      backdrop-filter: blur(26px) saturate(1.2);
+      box-shadow: 0 20px 65px rgba(0,0,0,.5);
+    }
+    .controls:has(#start:not([hidden])) {
+      width: auto;
+      min-height: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      backdrop-filter: none;
+      box-shadow: none;
+    }
+    .control {
+      height: 54px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.055);
+    }
+    .control.primary {
+      --connect-x: 50%;
+      --connect-y: 50%;
+      --connect-rotate-x: 0deg;
+      --connect-rotate-y: 0deg;
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      min-width: min(224px, calc(100vw - 48px));
+      height: 58px;
+      padding: 6px 7px 6px 24px;
+      justify-content: space-between;
+      gap: 20px;
+      color: #111;
+      border: 1px solid rgba(255,255,255,.92);
+      font-size: 16px;
+      font-weight: 720;
+      letter-spacing: -.015em;
+      background: linear-gradient(180deg, #fff 0%, #f7f4ef 100%);
+      box-shadow: 0 12px 34px rgba(0,0,0,.28), inset 0 1px 0 #fff;
+      transform: perspective(520px) rotateX(var(--connect-rotate-x)) rotateY(var(--connect-rotate-y));
+      transition: transform 120ms ease-out, box-shadow 220ms ease, background 220ms ease;
+    }
+    .control.primary::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      opacity: 0;
+      background: radial-gradient(
+        90px circle at var(--connect-x) var(--connect-y),
+        rgba(255,143,61,.3),
+        rgba(255,143,61,0) 72%
+      );
+      transition: opacity 180ms ease;
+    }
+    .control.primary:hover {
+      background: #fff;
+      box-shadow: 0 16px 42px rgba(0,0,0,.34), 0 0 0 4px rgba(255,122,26,.08);
+    }
+    .control.primary:hover::before { opacity: 1; }
+    .control.primary:active {
+      transform: perspective(520px) rotateX(var(--connect-rotate-x)) rotateY(var(--connect-rotate-y)) scale(.975);
+      box-shadow: 0 7px 20px rgba(0,0,0,.28);
+    }
+    .control.primary:focus-visible {
+      outline: 3px solid rgba(255,138,37,.48);
+      outline-offset: 4px;
+    }
+    .control.primary > span:first-child {
+      transition: transform 180ms ease;
+    }
+    .control.primary:hover > span:first-child { transform: translateX(3px); }
+    .connect-arrow {
+      width: 44px;
+      height: 44px;
+      flex: 0 0 44px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      color: #fff;
+      background: linear-gradient(145deg, #ff8a25, #f06010);
+      box-shadow: 0 7px 18px rgba(240,96,16,.28);
+      animation: connectArrowPulse 2.6s ease-in-out infinite;
+      transition: transform 180ms cubic-bezier(.2,.8,.2,1), box-shadow 180ms ease;
+    }
+    .control.primary:hover .connect-arrow {
+      transform: translateX(2px) scale(1.045);
+      box-shadow: 0 9px 24px rgba(240,96,16,.38);
+    }
+    .connect-arrow svg {
+      width: 19px;
+      height: 19px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .control.primary:hover .connect-arrow svg { transform: translateX(1px); }
+    .connect-arrow svg { transition: transform 180ms ease; }
+    @keyframes connectArrowPulse {
+      0%, 100% { box-shadow: 0 7px 18px rgba(240,96,16,.25); }
+      50% { box-shadow: 0 7px 24px rgba(240,96,16,.42); }
+    }
+    .control.danger {
+      color: #ef3f45;
+      border-color: rgba(255,255,255,.8);
+      background: #fff4f3;
+      box-shadow: 0 7px 25px rgba(239,63,69,.13);
+    }
+    .control.icon-control {
+      width: 56px;
+      min-width: 56px;
+      padding: 0;
+    }
+    .control.icon-control svg {
+      width: 23px;
+      height: 23px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    #mute {
+      width: 92px;
+      color: #6547f5;
+      border-color: rgba(255,255,255,.82);
+      background: #f2f0ff;
+      box-shadow: 0 7px 25px rgba(101,71,245,.18);
+      transition: width .22s ease, color .22s ease, background .22s ease, transform .2s ease;
+    }
+    #mute .mic-off { display: none; }
+    #mute[data-muted="true"] {
+      width: 56px;
+      color: #ffcbc7;
+      border-color: rgba(255,122,112,.25);
+      background: rgba(116,43,40,.5);
+      box-shadow: none;
+    }
+    #mute[data-muted="true"] .mic-wave { display: none; }
+    #mute[data-muted="true"] .mic-off { display: block; }
+    .mic-wave {
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+    .mic-wave span {
+      width: 4px;
+      height: 4px;
+      border-radius: 999px;
+      background: currentColor;
+      will-change: height;
+      transition: height 38ms linear;
+    }
+    .sr-only {
+      position: absolute !important;
+      width: 1px !important;
+      height: 1px !important;
+      padding: 0 !important;
+      margin: -1px !important;
+      overflow: hidden !important;
+      clip: rect(0, 0, 0, 0) !important;
+      white-space: nowrap !important;
+      border: 0 !important;
+    }
+    @media (max-width: 820px) {
+      .shell { width: 100%; padding: 0; }
+      .call { min-height: 100dvh; }
+      .presence { padding-inline: 18px; }
+      .motile-wrap { width: clamp(230px, 68vw, 310px); }
+      .controls { width: auto; margin-bottom: max(10px, env(safe-area-inset-bottom)); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .motile { animation: none !important; transform: none !important; border-radius: 50% !important; }
+      .motile-halo { filter: blur(22px) !important; }
+      .control.primary, .connect-arrow, .connect-arrow svg { animation: none !important; transition: none !important; transform: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <main>
+      <section class="call" id="call" data-state="idle" aria-live="polite">
+        <div class="presence">
+          <div class="motile-wrap" id="motile-wrap" aria-hidden="true">
+            <div class="motile-halo"></div>
+            <div class="motile" id="motile"></div>
+          </div>
+          <div class="status"><span class="dot"></span><span id="status">Ready when you are</span></div>
+        </div>
+        <div class="controls">
+          <button class="control primary" id="start" type="button">
+            <span>Connect</span>
+            <span class="connect-arrow" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+            </span>
+          </button>
+          <button class="control icon-control" id="mute" type="button" hidden aria-pressed="false" aria-label="Mute microphone" data-muted="false">
+            <span class="mic-wave" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span>
+            </span>
+            <svg class="mic-off" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m4 4 16 16M9 5.7V5a3 3 0 0 1 5.7-1.3M15 9.5V11a3 3 0 0 1-4.8 2.4M5.5 11.5a6.5 6.5 0 0 0 10.8 4.9M18.5 11.5a6.5 6.5 0 0 1-.5 2.5M12 18v3M9 21h6"></path>
+            </svg>
+          </button>
+          <button class="control danger icon-control" id="end" type="button" hidden aria-label="End call">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 6l12 12M18 6 6 18"></path>
+            </svg>
+          </button>
+        </div>
+      </section>
+    </main>
+    <div class="sr-only" id="conversation" aria-live="polite">
+      <div id="empty">Start a conversation.</div>
+    </div>
+  </div>
+  <div class="error" id="error" hidden></div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    (() => {
+      "use strict";
+      const call = document.getElementById("call");
+      const statusText = document.getElementById("status");
+      const startButton = document.getElementById("start");
+      const muteButton = document.getElementById("mute");
+      const endButton = document.getElementById("end");
+      const micWaveBars = [...muteButton.querySelectorAll(".mic-wave span")];
+      const motile = document.getElementById("motile");
+      const motileWrap = document.getElementById("motile-wrap");
+      const conversation = document.getElementById("conversation");
+      const empty = document.getElementById("empty");
+      const errorBox = document.getElementById("error");
+      const socket = io({ query: { channel: "kamya" }, transports: ["websocket"] });
+      const speechBgm = new Audio("/kamya/assets/community-cafe-noise.mp3");
+      speechBgm.loop = true;
+      speechBgm.preload = "auto";
+      speechBgm.volume = 0.6;
+      let audioContext = null;
+      let micStream = null;
+      let micSource = null;
+      let workletNode = null;
+      let muted = false;
+      let active = false;
+      let targetSampleRate = 16000;
+      let chunkSamples = 1280;
+      let inputQueue = [];
+      let playbackTime = 0;
+      let playbackSources = new Set();
+      let voiceAnalyser = null;
+      let voiceWaveform = null;
+      let voiceLevel = 0;
+      let micInputLevel = 0;
+      let voicePeak = 0;
+      let speechPlaybackRevision = 0;
+      let currentSpeechActionId = null;
+
+      function updateConnectInteraction(event) {
+        const bounds = startButton.getBoundingClientRect();
+        const x = Math.max(0, Math.min(bounds.width, event.clientX - bounds.left));
+        const y = Math.max(0, Math.min(bounds.height, event.clientY - bounds.top));
+        const rotateY = ((x / bounds.width) - .5) * 5;
+        const rotateX = (.5 - (y / bounds.height)) * 4;
+        startButton.style.setProperty("--connect-x", `${x}px`);
+        startButton.style.setProperty("--connect-y", `${y}px`);
+        startButton.style.setProperty("--connect-rotate-x", `${rotateX.toFixed(2)}deg`);
+        startButton.style.setProperty("--connect-rotate-y", `${rotateY.toFixed(2)}deg`);
+      }
+
+      function resetConnectInteraction() {
+        startButton.style.setProperty("--connect-x", "50%");
+        startButton.style.setProperty("--connect-y", "50%");
+        startButton.style.setProperty("--connect-rotate-x", "0deg");
+        startButton.style.setProperty("--connect-rotate-y", "0deg");
+      }
+
+      startButton.addEventListener("pointermove", updateConnectInteraction);
+      startButton.addEventListener("pointerleave", resetConnectInteraction);
+      let currentGeneration = 0;
+      let partialBubble = null;
+      let errorTimer = null;
+
+      function setState(state, message) {
+        call.dataset.state = state;
+        statusText.textContent = message;
+      }
+
+      function showError(message) {
+        errorBox.textContent = message;
+        errorBox.hidden = false;
+        clearTimeout(errorTimer);
+        errorTimer = setTimeout(() => { errorBox.hidden = true; }, 7000);
+      }
+
+      function getHealthProfile() {
+        try {
+          const profile = JSON.parse(localStorage.getItem("kamyaHealthProfile:v1") || "null");
+          return profile && typeof profile === "object" ? profile : null;
+        } catch {
+          return null;
+        }
+      }
+
+      function addBubble(text, who, partial = false) {
+        if (!text) return null;
+        empty?.remove();
+        const bubble = document.createElement("div");
+        bubble.className = `bubble ${who}${partial ? " partial" : ""}`;
+        bubble.textContent = text;
+        conversation.appendChild(bubble);
+        conversation.scrollTop = conversation.scrollHeight;
+        return bubble;
+      }
+
+      function bytesToFloat32(payload) {
+        const bytes = payload instanceof ArrayBuffer
+          ? new Uint8Array(payload)
+          : ArrayBuffer.isView(payload)
+            ? new Uint8Array(payload.buffer, payload.byteOffset, payload.byteLength)
+            : payload?.data
+              ? new Uint8Array(payload.data)
+              : new Uint8Array();
+        const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        const output = new Float32Array(Math.floor(bytes.byteLength / 2));
+        for (let index = 0; index < output.length; index += 1) {
+          output[index] = view.getInt16(index * 2, true) / 32768;
+        }
+        return output;
+      }
+
+      async function ensureAudioContext() {
+        if (!audioContext) {
+          audioContext = new AudioContext({ latencyHint: "interactive" });
+          voiceAnalyser = audioContext.createAnalyser();
+          voiceAnalyser.fftSize = 256;
+          voiceAnalyser.smoothingTimeConstant = .42;
+          voiceWaveform = new Float32Array(voiceAnalyser.fftSize);
+          voiceAnalyser.connect(audioContext.destination);
+        }
+        if (audioContext.state === "suspended") await audioContext.resume();
+        return audioContext;
+      }
+
+      function resetMotileResponse() {
+        voiceLevel = 0;
+        voicePeak = 0;
+        motileWrap.style.setProperty("--voice-level", "0");
+        motileWrap.style.setProperty("--voice-peak", "0");
+        motile.style.removeProperty("transform");
+        motile.style.removeProperty("border-radius");
+        motile.style.removeProperty("filter");
+      }
+
+      function startSpeechBgm() {
+        if (!active || !speechBgm.paused) return;
+        speechBgm.play().catch(() => {
+          // A later TTS chunk will retry after the user's Connect gesture.
+        });
+      }
+
+      function stopSpeechBgm() {
+        speechBgm.pause();
+        speechBgm.currentTime = 0;
+      }
+
+      function animateMotile(nowMs) {
+        const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const playbackActive = Boolean(
+          audioContext
+          && playbackSources.size
+          && audioContext.currentTime <= playbackTime + .05
+        );
+        let target = 0;
+
+        if (!reducedMotion && playbackActive && voiceAnalyser && voiceWaveform) {
+          voiceAnalyser.getFloatTimeDomainData(voiceWaveform);
+          let sumSquares = 0;
+          let absolutePeak = 0;
+          for (let index = 0; index < voiceWaveform.length; index += 1) {
+            const sample = voiceWaveform[index];
+            sumSquares += sample * sample;
+            absolutePeak = Math.max(absolutePeak, Math.abs(sample));
+          }
+          const rms = Math.sqrt(sumSquares / voiceWaveform.length);
+          const body = Math.min(1, Math.max(0, (rms - .008) * 7.4));
+          const transient = Math.min(1, Math.max(0, (absolutePeak - .045) * 2.3));
+          target = Math.min(1, body * .78 + transient * .22);
+          const livingFloor = .026 + (Math.sin(nowMs * .007) + 1) * .009;
+          target = Math.max(livingFloor, target);
+        }
+
+        call.classList.toggle("voice-active", playbackActive);
+        const response = target > voiceLevel ? .42 : .13;
+        voiceLevel += (target - voiceLevel) * response;
+        voicePeak = Math.max(target, voicePeak * .88);
+        if (voiceLevel < .002) voiceLevel = 0;
+        if (voicePeak < .002) voicePeak = 0;
+        motileWrap.style.setProperty("--voice-level", voiceLevel.toFixed(3));
+        motileWrap.style.setProperty("--voice-peak", voicePeak.toFixed(3));
+
+        if (!reducedMotion && playbackActive) {
+          const time = nowMs * .001;
+          const energy = voiceLevel;
+          const scale = .99 + energy * .12 + voicePeak * .025;
+          const wobbleA = Math.sin(time * 5.1) * energy * 5.2;
+          const wobbleB = Math.sin(time * 6.7 + 1.4) * energy * 4.4;
+          const wobbleC = Math.sin(time * 4.2 + 2.1) * energy * 3.8;
+          motile.style.transform = `scale(${scale.toFixed(3)}) rotate(${(wobbleC * .18).toFixed(2)}deg)`;
+          motile.style.borderRadius = [
+            `${(50 + wobbleA).toFixed(2)}%`,
+            `${(50 - wobbleB).toFixed(2)}%`,
+            `${(50 + wobbleC).toFixed(2)}%`,
+            `${(50 - wobbleA).toFixed(2)}%`,
+            "/",
+            `${(50 - wobbleC).toFixed(2)}%`,
+            `${(50 + wobbleA).toFixed(2)}%`,
+            `${(50 - wobbleB).toFixed(2)}%`,
+            `${(50 + wobbleC).toFixed(2)}%`,
+          ].join(" ");
+          motile.style.filter = `saturate(${(1 + energy * .18).toFixed(3)}) brightness(${(1 + energy * .1).toFixed(3)})`;
+        } else {
+          motile.style.removeProperty("transform");
+          motile.style.removeProperty("border-radius");
+          motile.style.removeProperty("filter");
+        }
+        const micActive = active && !muted;
+        const displayedMicLevel = micActive ? Math.min(1, micInputLevel * 9) : 0;
+        micWaveBars.forEach((bar, index) => {
+          const movement = .72 + .28 * Math.sin(nowMs * .013 + index * 1.45);
+          const centerWeight = 1 - Math.abs(index - 2) * .13;
+          bar.style.height = `${Math.round(4 + displayedMicLevel * 27.6 * movement * centerWeight)}px`;
+        });
+        micInputLevel *= .88;
+        requestAnimationFrame(animateMotile);
+      }
+
+      function stopPlayback() {
+        for (const source of playbackSources) {
+          try { source.stop(); } catch {}
+        }
+        playbackSources.clear();
+        playbackTime = audioContext?.currentTime || 0;
+        speechPlaybackRevision += 1;
+        currentSpeechActionId = null;
+        call.classList.remove("voice-active");
+        resetMotileResponse();
+      }
+
+      async function playPcm(payload) {
+        if (!active || payload.generationId !== currentGeneration) return;
+        if (payload.actionId !== currentSpeechActionId) {
+          currentSpeechActionId = payload.actionId;
+          speechPlaybackRevision += 1;
+        }
+        if (call.dataset.state !== "speaking") setState("speaking", "Kamya is speaking");
+        startSpeechBgm();
+        const context = await ensureAudioContext();
+        const samples = bytesToFloat32(payload.audio);
+        if (!samples.length) return;
+        const sampleRate = Number(payload.sampleRate || 24000);
+        const buffer = context.createBuffer(1, samples.length, sampleRate);
+        buffer.copyToChannel(samples, 0);
+        const source = context.createBufferSource();
+        source.buffer = buffer;
+        source.connect(voiceAnalyser || context.destination);
+        const startsAt = Math.max(context.currentTime + .025, playbackTime);
+        source.start(startsAt);
+        playbackTime = startsAt + buffer.duration;
+        playbackSources.add(source);
+        source.onended = () => playbackSources.delete(source);
+      }
+
+      function resample(input, fromRate, toRate) {
+        if (fromRate === toRate) return input;
+        const ratio = fromRate / toRate;
+        const length = Math.floor(input.length / ratio);
+        const output = new Float32Array(length);
+        for (let index = 0; index < length; index += 1) {
+          const position = index * ratio;
+          const left = Math.floor(position);
+          const right = Math.min(input.length - 1, left + 1);
+          const mix = position - left;
+          output[index] = input[left] * (1 - mix) + input[right] * mix;
+        }
+        return output;
+      }
+
+      function appendMicSamples(samples, sourceRate) {
+        let energy = 0;
+        for (let index = 0; index < samples.length; index += 1) energy += samples[index] * samples[index];
+        const rms = Math.sqrt(energy / Math.max(1, samples.length));
+        micInputLevel = Math.max(rms, micInputLevel * .72);
+        if (!active || muted) return;
+        const resampled = resample(samples, sourceRate, targetSampleRate);
+        for (let index = 0; index < resampled.length; index += 1) inputQueue.push(resampled[index]);
+        while (inputQueue.length >= chunkSamples) {
+          const pcm = new ArrayBuffer(chunkSamples * 2);
+          const view = new DataView(pcm);
+          for (let index = 0; index < chunkSamples; index += 1) {
+            const sample = Math.max(-1, Math.min(1, inputQueue[index]));
+            view.setInt16(index * 2, sample < 0 ? sample * 32768 : sample * 32767, true);
+          }
+          inputQueue = inputQueue.slice(chunkSamples);
+          socket.emit("kamya.audio", pcm);
+        }
+      }
+
+      async function startMic() {
+        const context = await ensureAudioContext();
+        micStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            channelCount: 1,
+            echoCancellation: true,
+            noiseSuppression: false,
+            autoGainControl: false,
+          },
+        });
+        const processorSource = `
+          class KamyaMicProcessor extends AudioWorkletProcessor {
+            process(inputs) {
+              const channel = inputs[0] && inputs[0][0];
+              if (channel) {
+                const copy = channel.slice();
+                this.port.postMessage(copy.buffer, [copy.buffer]);
+              }
+              return true;
+            }
+          }
+          registerProcessor("kamya-mic-processor", KamyaMicProcessor);
+        `;
+        const blobUrl = URL.createObjectURL(new Blob([processorSource], { type: "text/javascript" }));
+        await context.audioWorklet.addModule(blobUrl);
+        URL.revokeObjectURL(blobUrl);
+        micSource = context.createMediaStreamSource(micStream);
+        workletNode = new AudioWorkletNode(context, "kamya-mic-processor");
+        workletNode.port.onmessage = (event) => appendMicSamples(new Float32Array(event.data), context.sampleRate);
+        const silentGain = context.createGain();
+        silentGain.gain.value = 0;
+        micSource.connect(workletNode).connect(silentGain).connect(context.destination);
+      }
+
+      async function startCall() {
+        try {
+          startButton.disabled = true;
+          setState("connecting", "Requesting microphone…");
+          await startMic();
+          active = true;
+          startButton.hidden = true;
+          muteButton.hidden = false;
+          endButton.hidden = false;
+          socket.emit("kamya.start", { ttsProvider: "gemini", profile: getHealthProfile() });
+        } catch (error) {
+          startButton.disabled = false;
+          setState("idle", "Ready when you are");
+          showError(error?.message || "Microphone access is required.");
+        }
+      }
+
+      function endCall() {
+        if (!active) return;
+        active = false;
+        socket.emit("kamya.stop");
+        stopPlayback();
+        stopSpeechBgm();
+        try { workletNode?.disconnect(); } catch {}
+        try { micSource?.disconnect(); } catch {}
+        micStream?.getTracks().forEach((track) => track.stop());
+        workletNode = null;
+        micSource = null;
+        micStream = null;
+        inputQueue = [];
+        muted = false;
+        muteButton.dataset.muted = "false";
+        muteButton.setAttribute("aria-label", "Mute microphone");
+        muteButton.setAttribute("aria-pressed", "false");
+        startButton.hidden = false;
+        startButton.disabled = false;
+        muteButton.hidden = true;
+        endButton.hidden = true;
+        setState("idle", "Call ended");
+      }
+
+      startButton.addEventListener("click", startCall);
+      endButton.addEventListener("click", endCall);
+      muteButton.addEventListener("click", () => {
+        muted = !muted;
+        muteButton.dataset.muted = String(muted);
+        muteButton.setAttribute("aria-label", muted ? "Unmute microphone" : "Mute microphone");
+        muteButton.setAttribute("aria-pressed", String(muted));
+        setState(muted ? "idle" : "listening", muted ? "Microphone muted" : "Listening");
+      });
+
+      socket.on("kamya.ready", (payload) => {
+        targetSampleRate = Number(payload.sampleRate || 16000);
+        chunkSamples = Number(payload.chunkSamples || 1280);
+        setState("listening", "Listening");
+      });
+      socket.on("kamya.tts.selected", (payload) => {
+        if (!active) return;
+        const voiceName = payload.voice ? ` · ${payload.voice}` : "";
+        setState("connecting", `Gemini${voiceName} readying…`);
+      });
+      socket.on("kamya.status", (payload) => {
+        if (!active && payload.state !== "ended") return;
+        if (payload.state === "ended") stopSpeechBgm();
+        setState(payload.state || "idle", payload.message || "Ready");
+      });
+      socket.on("kamya.transcript.partial", (payload) => {
+        if (!partialBubble) partialBubble = addBubble(payload.text, "user", true);
+        else partialBubble.textContent = payload.text;
+      });
+      socket.on("kamya.transcript.final", (payload) => {
+        partialBubble?.remove();
+        partialBubble = null;
+        addBubble(payload.text, "user");
+      });
+      socket.on("kamya.action", (payload) => {
+        if (payload?.action?.type !== "speak") return;
+        currentGeneration = payload.generationId;
+        addBubble(payload.action.text, "assistant");
+        setState("thinking", "Preparing voice…");
+      });
+      socket.on("kamya.audio.start", (payload) => {
+        if (payload.generationId !== currentGeneration) return;
+        currentSpeechActionId = payload.actionId;
+        speechPlaybackRevision += 1;
+        startSpeechBgm();
+        setState("speaking", "Kamya is speaking");
+      });
+      socket.on("kamya.audio.delta", playPcm);
+      socket.on("kamya.audio.done", (payload) => {
+        if (payload.generationId !== currentGeneration) return;
+        const completedActionId = payload.actionId;
+        const revisionAtCompletion = speechPlaybackRevision;
+        const remainingMs = Math.max(0, (playbackTime - (audioContext?.currentTime || 0)) * 1000);
+        setTimeout(() => {
+          if (
+            active
+            && payload.generationId === currentGeneration
+            && completedActionId === currentSpeechActionId
+            && revisionAtCompletion === speechPlaybackRevision
+            && !playbackSources.size
+          ) {
+            currentSpeechActionId = null;
+            setState("listening", "Listening");
+          }
+        }, remainingMs + 34);
+      });
+      socket.on("kamya.interrupt", (payload) => {
+        currentGeneration = payload.generationId;
+        stopPlayback();
+        if (active && !muted) setState("listening", "Listening");
+      });
+      socket.on("kamya.error", (payload) => {
+        showError(payload.message || "Something interrupted the voice session.");
+        if (active) setState("listening", "Listening");
+      });
+      socket.on("disconnect", () => {
+        if (active) {
+          stopPlayback();
+          setState("connecting", "Restoring connection…");
+        }
+      });
+      socket.on("connect", () => {
+        if (active) socket.emit("kamya.start", { ttsProvider: "gemini", profile: getHealthProfile() });
+      });
+      window.addEventListener("beforeunload", () => {
+        if (active) socket.emit("kamya.stop");
+      });
+      requestAnimationFrame(animateMotile);
+    })();
+  </script>
+</body>
+</html>

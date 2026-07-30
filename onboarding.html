@@ -1,0 +1,627 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>Meet Kamya</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --orange: #ff7418;
+      --orange-soft: #ff9a55;
+      --cream: #fff9ec;
+      --muted: #999;
+      --line: rgba(255,255,255,.13);
+      font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; }
+    body {
+      margin: 0;
+      overflow: hidden;
+      color: #fff;
+      background: radial-gradient(circle at 50% 30%, rgba(255,117,24,.055), transparent 31rem), #000;
+    }
+    button, input { font: inherit; }
+    button { -webkit-tap-highlight-color: transparent; }
+    [hidden] { display: none !important; }
+    .onboarding {
+      position: relative;
+      min-height: 100dvh;
+      isolation: isolate;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      overflow: hidden;
+    }
+    .topbar {
+      width: min(680px, calc(100% - 36px));
+      margin: max(20px, env(safe-area-inset-top)) auto 0;
+      display: grid;
+      grid-template-columns: 44px 1fr 44px;
+      align-items: center;
+      gap: 16px;
+    }
+    .back {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      color: #fff;
+      background: rgba(255,255,255,.045);
+      cursor: pointer;
+      transition: transform .18s ease, background .18s ease, opacity .18s ease;
+    }
+    .back:hover { transform: translateX(-2px); background: rgba(255,255,255,.09); }
+    .back:disabled { opacity: 0; pointer-events: none; }
+    .back svg { width: 19px; fill: none; stroke: currentColor; stroke-width: 2; }
+    .progress { height: 4px; overflow: hidden; border-radius: 99px; background: rgba(255,255,255,.1); }
+    .progress-fill {
+      display: block;
+      width: 16.6667%;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--orange), #ffb271);
+      box-shadow: 0 0 16px rgba(255,116,24,.52);
+      transition: width .4s cubic-bezier(.2,.8,.2,1);
+    }
+    .step-count { color: #858585; font-size: 13px; font-variant-numeric: tabular-nums; text-align: right; }
+    .stage {
+      position: relative;
+      width: min(720px, calc(100% - 36px));
+      min-height: 0;
+      height: 100%;
+      margin: 0 auto;
+    }
+    .step {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      align-content: center;
+      justify-items: center;
+      gap: 28px;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateX(48px) scale(.985);
+      transition: opacity .32s ease, transform .42s cubic-bezier(.2,.8,.2,1), visibility 0s linear .42s;
+    }
+    .step.active { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+    .step.leaving-back { transform: translateX(48px) scale(.985); }
+    .step.leaving-forward { transform: translateX(-48px) scale(.985); }
+    .copy { text-align: center; }
+    .eyebrow {
+      margin: 0 0 12px;
+      color: var(--orange-soft);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .17em;
+      text-transform: uppercase;
+    }
+    h1 { margin: 0; font-size: clamp(36px, 6vw, 64px); line-height: .98; letter-spacing: -.055em; }
+    .hint { margin: 14px 0 0; color: var(--muted); font-size: clamp(14px, 2.2vw, 17px); }
+    .name-input {
+      width: min(490px, 100%);
+      padding: 14px 8px 16px;
+      border: 0;
+      border-bottom: 1px solid rgba(255,255,255,.28);
+      border-radius: 0;
+      outline: 0;
+      color: #fff;
+      background: transparent;
+      font-size: clamp(30px, 5vw, 48px);
+      font-weight: 600;
+      letter-spacing: -.035em;
+      text-align: center;
+      caret-color: var(--orange);
+      transition: border-color .2s ease, box-shadow .2s ease;
+    }
+    .name-input::placeholder { color: #454545; }
+    .name-input:focus { border-color: var(--orange); box-shadow: 0 10px 25px -22px var(--orange); }
+    .gender-grid {
+      width: min(520px, 100%);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    .choice {
+      min-height: 110px;
+      padding: 18px 10px;
+      border: 1px solid var(--line);
+      border-radius: 25px;
+      color: #cfcfcf;
+      background: rgba(255,255,255,.04);
+      cursor: pointer;
+      transition: transform .2s ease, border-color .2s ease, color .2s ease, background .2s ease, box-shadow .2s ease;
+    }
+    .choice:hover { transform: translateY(-3px); border-color: rgba(255,255,255,.28); color: #fff; }
+    .choice.selected {
+      color: #131313;
+      border-color: var(--cream);
+      background: var(--cream);
+      box-shadow: 0 12px 40px rgba(255,116,24,.13);
+      transform: translateY(-3px);
+    }
+    .choice-icon { display: block; margin-bottom: 11px; font-size: 24px; line-height: 1; }
+    .choice-label { font-weight: 700; }
+    .focus-grid {
+      width: min(590px, 100%);
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .focus-choice {
+      min-height: 94px;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      color: #d0d0d0;
+      background: rgba(255,255,255,.04);
+      text-align: left;
+      cursor: pointer;
+      transition: transform .2s ease, border-color .2s ease, color .2s ease, background .2s ease, box-shadow .2s ease;
+    }
+    .focus-choice:hover { transform: translateY(-2px); color: #fff; border-color: rgba(255,255,255,.28); }
+    .focus-choice.selected {
+      color: #111;
+      border-color: var(--cream);
+      background: var(--cream);
+      box-shadow: 0 14px 38px rgba(255,116,24,.12);
+      transform: translateY(-2px);
+    }
+    .focus-image {
+      width: 74px;
+      height: 74px;
+      flex: 0 0 74px;
+      border-radius: 16px;
+      background-image:
+        linear-gradient(180deg, transparent 55%, rgba(0,0,0,.16)),
+        url("/kamya/assets/health-focus-sprite.webp");
+      background-size: 300% 200%;
+      background-repeat: no-repeat;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.08);
+      filter: saturate(.9) contrast(1.02);
+      transition: filter .2s ease, transform .2s ease;
+    }
+    .focus-choice[data-focus="Weight Loss"] .focus-image { background-position: 0 0; }
+    .focus-choice[data-focus="PCOS & Periods"] .focus-image { background-position: 50% 0; }
+    .focus-choice[data-focus="Hair Fall"] .focus-image { background-position: 100% 0; }
+    .focus-choice[data-focus="Acne & Pimples"] .focus-image { background-position: 0 100%; }
+    .focus-choice[data-focus="Mental Health"] .focus-image { background-position: 50% 100%; }
+    .focus-choice[data-focus="Sexual Wellness"] .focus-image { background-position: 100% 100%; }
+    .focus-choice:hover .focus-image,
+    .focus-choice.selected .focus-image { filter: saturate(1.04) contrast(1.03); transform: scale(1.025); }
+    .focus-label { font-size: 15px; font-weight: 740; line-height: 1.2; }
+    .dial-shell {
+      width: min(560px, 100%);
+      display: grid;
+      justify-items: center;
+      gap: 20px;
+      touch-action: none;
+    }
+    .dial-readout { display: flex; align-items: baseline; gap: 9px; font-variant-numeric: tabular-nums; }
+    .dial-value {
+      min-width: 2ch;
+      font-size: clamp(68px, 14vw, 112px);
+      font-weight: 720;
+      line-height: .85;
+      letter-spacing: -.07em;
+      text-align: right;
+    }
+    .dial-unit { color: var(--orange-soft); font-size: 18px; font-weight: 750; }
+    .dial-track-wrap {
+      position: relative;
+      width: 100%;
+      height: 104px;
+      overflow: hidden;
+      cursor: ew-resize;
+      -webkit-mask-image: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent);
+      mask-image: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent);
+    }
+    .dial-track-wrap::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 7px;
+      bottom: 8px;
+      width: 2px;
+      border-radius: 9px;
+      background: var(--orange);
+      box-shadow: 0 0 14px rgba(255,116,24,.75);
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+    .dial-track {
+      position: absolute;
+      top: 42px;
+      left: 50%;
+      height: 58px;
+      display: flex;
+      align-items: flex-start;
+      will-change: transform;
+      transition: transform .14s cubic-bezier(.2,.8,.2,1);
+    }
+    .tick { position: relative; width: 16px; height: 24px; flex: 0 0 16px; border-left: 1px solid rgba(255,255,255,.26); }
+    .tick.major { height: 39px; border-color: rgba(255,255,255,.7); }
+    .tick span { position: absolute; top: 45px; left: 0; color: #797979; font-size: 11px; transform: translateX(-50%); }
+    .dial-actions { display: flex; align-items: center; gap: 16px; }
+    .nudge {
+      width: 48px;
+      height: 48px;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      color: #fff;
+      background: rgba(255,255,255,.045);
+      font-size: 23px;
+      cursor: pointer;
+      transition: transform .15s ease, background .15s ease;
+    }
+    .nudge:hover { transform: scale(1.06); background: rgba(255,255,255,.1); }
+    .unit-switch { display: inline-flex; padding: 4px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255,255,255,.035); }
+    .unit-switch button { padding: 8px 14px; border: 0; border-radius: 999px; color: #777; background: transparent; cursor: pointer; }
+    .unit-switch button.active { color: #111; background: var(--cream); }
+    .footer {
+      width: min(720px, calc(100% - 36px));
+      margin: 0 auto max(26px, env(safe-area-inset-bottom));
+      display: flex;
+      justify-content: center;
+    }
+    .next {
+      --pointer-x: 50%;
+      position: relative;
+      isolation: isolate;
+      width: min(360px, 100%);
+      min-height: 72px;
+      padding: 8px 9px 8px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,.92);
+      border-radius: 999px;
+      color: #111;
+      background: linear-gradient(180deg, #fff 0%, #f9f3ea 100%);
+      box-shadow: 0 20px 50px rgba(0,0,0,.38);
+      font-size: 17px;
+      font-weight: 780;
+      cursor: pointer;
+      transition: transform .18s ease, opacity .2s ease, box-shadow .2s ease;
+    }
+    .next::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      opacity: 0;
+      background: radial-gradient(110px circle at var(--pointer-x) 50%, rgba(255,133,44,.27), transparent 70%);
+      transition: opacity .2s ease;
+    }
+    .next:hover { transform: translateY(-2px); box-shadow: 0 24px 55px rgba(0,0,0,.5); }
+    .next:hover::before { opacity: 1; }
+    .next:active { transform: translateY(0) scale(.985); }
+    .next:disabled { opacity: .38; cursor: not-allowed; transform: none; }
+    .next-arrow {
+      width: 54px;
+      height: 54px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      color: #fff;
+      background: linear-gradient(145deg, #ff892d, #fa6400);
+      box-shadow: 0 8px 22px rgba(250,100,0,.3);
+      transition: transform .2s ease;
+    }
+    .next:hover .next-arrow { transform: translateX(2px) scale(1.04); }
+    .next-arrow svg { width: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .error {
+      position: fixed;
+      left: 50%;
+      bottom: 112px;
+      z-index: 5;
+      padding: 10px 15px;
+      border: 1px solid rgba(255,117,24,.35);
+      border-radius: 999px;
+      color: #ffd7bc;
+      background: rgba(78,30,4,.86);
+      backdrop-filter: blur(16px);
+      font-size: 13px;
+      transform: translateX(-50%);
+    }
+    @media (max-height: 720px) {
+      .stage { min-height: 360px; }
+      .step { gap: 18px; }
+      .dial-value { font-size: 62px; }
+      .dial-track-wrap { height: 88px; }
+      .footer { margin-bottom: 14px; }
+      .next { min-height: 62px; }
+      .next-arrow { width: 46px; height: 46px; }
+    }
+    @media (max-width: 560px) {
+      .topbar, .stage, .footer { width: calc(100% - 28px); }
+      .gender-grid { gap: 8px; }
+      .choice { min-height: 95px; border-radius: 21px; }
+      .choice-icon { font-size: 21px; }
+      .choice-label { font-size: 14px; }
+      .focus-grid { gap: 8px; }
+      .focus-choice { min-height: 78px; padding: 8px; border-radius: 18px; gap: 10px; }
+      .focus-image { width: 56px; height: 56px; flex-basis: 56px; border-radius: 13px; }
+      .focus-label { font-size: 13px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="onboarding">
+    <header class="topbar">
+      <button class="back" id="back" type="button" aria-label="Previous question" disabled>
+        <svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"></path></svg>
+      </button>
+      <div class="progress" role="progressbar" aria-label="Profile setup progress" aria-valuemin="1" aria-valuemax="6" aria-valuenow="1">
+        <span class="progress-fill" id="progress-fill"></span>
+      </div>
+      <div class="step-count" id="step-count">1 / 6</div>
+    </header>
+
+    <div class="stage">
+      <section class="step active" data-step="name">
+        <div class="copy"><p class="eyebrow">Let’s get to know you</p><h1>What should I call you?</h1><p class="hint">Your first name is perfect.</p></div>
+        <label for="name" hidden>Your name</label>
+        <input class="name-input" id="name" type="text" maxlength="40" autocomplete="given-name" placeholder="Your name">
+      </section>
+
+      <section class="step" data-step="gender">
+        <div class="copy"><p class="eyebrow">A little about you</p><h1>How do you identify?</h1><p class="hint">This helps Kamya personalize your guidance.</p></div>
+        <div class="gender-grid" role="radiogroup" aria-label="Gender">
+          <button class="choice" type="button" role="radio" aria-checked="false" data-gender="Woman"><span class="choice-icon" aria-hidden="true">♀</span><span class="choice-label">Woman</span></button>
+          <button class="choice" type="button" role="radio" aria-checked="false" data-gender="Man"><span class="choice-icon" aria-hidden="true">♂</span><span class="choice-label">Man</span></button>
+          <button class="choice" type="button" role="radio" aria-checked="false" data-gender="Non-binary"><span class="choice-icon" aria-hidden="true">◇</span><span class="choice-label">Non-binary</span></button>
+        </div>
+      </section>
+
+      <section class="step" data-step="age">
+        <div class="copy"><p class="eyebrow">Your baseline</p><h1>How old are you?</h1><p class="hint">Drag the dial or use the buttons.</p></div>
+        <div class="dial-shell" data-dial="age" data-min="13" data-max="90" data-value="25" data-major="5">
+          <div class="dial-readout"><span class="dial-value">25</span><span class="dial-unit">years</span></div>
+          <div class="dial-track-wrap" tabindex="0" role="slider" aria-label="Age" aria-valuemin="13" aria-valuemax="90" aria-valuenow="25"><div class="dial-track"></div></div>
+          <div class="dial-actions"><button class="nudge" type="button" data-delta="-1" aria-label="Decrease age">−</button><button class="nudge" type="button" data-delta="1" aria-label="Increase age">+</button></div>
+        </div>
+      </section>
+
+      <section class="step" data-step="weight">
+        <div class="copy"><p class="eyebrow">Your baseline</p><h1>What’s your weight?</h1><p class="hint">An estimate is absolutely fine.</p></div>
+        <div class="dial-shell" data-dial="weight" data-min="30" data-max="200" data-value="65" data-major="10">
+          <div class="dial-readout"><span class="dial-value">65</span><span class="dial-unit">kg</span></div>
+          <div class="dial-track-wrap" tabindex="0" role="slider" aria-label="Weight in kilograms" aria-valuemin="30" aria-valuemax="200" aria-valuenow="65"><div class="dial-track"></div></div>
+          <div class="dial-actions"><button class="nudge" type="button" data-delta="-1" aria-label="Decrease weight">−</button><button class="nudge" type="button" data-delta="1" aria-label="Increase weight">+</button></div>
+        </div>
+      </section>
+
+      <section class="step" data-step="height">
+        <div class="copy"><p class="eyebrow">One last detail</p><h1>How tall are you?</h1><p class="hint">Choose whichever unit feels natural.</p></div>
+        <div class="dial-shell" data-dial="height" data-min="120" data-max="220" data-value="170" data-major="10">
+          <div class="dial-readout"><span class="dial-value">170</span><span class="dial-unit">cm</span></div>
+          <div class="dial-track-wrap" tabindex="0" role="slider" aria-label="Height in centimetres" aria-valuemin="120" aria-valuemax="220" aria-valuenow="170"><div class="dial-track"></div></div>
+          <div class="dial-actions">
+            <button class="nudge" type="button" data-delta="-1" aria-label="Decrease height">−</button>
+            <div class="unit-switch" aria-label="Height unit"><button class="active" type="button" data-height-unit="cm">cm</button><button type="button" data-height-unit="ft">ft/in</button></div>
+            <button class="nudge" type="button" data-delta="1" aria-label="Increase height">+</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="step" data-step="focus">
+        <div class="copy"><p class="eyebrow">Your goal</p><h1>Aapka main focus kya hai?</h1><p class="hint">Choose the one you want Kamya to prioritize.</p></div>
+        <div class="focus-grid" role="radiogroup" aria-label="Main health focus">
+          <button class="focus-choice" type="button" role="radio" aria-checked="false" data-focus="Weight Loss"><span class="focus-image" aria-hidden="true"></span><span class="focus-label">Weight Loss</span></button>
+          <button class="focus-choice" type="button" role="radio" aria-checked="false" data-focus="PCOS & Periods"><span class="focus-image" aria-hidden="true"></span><span class="focus-label">PCOS &amp; Periods</span></button>
+          <button class="focus-choice" type="button" role="radio" aria-checked="false" data-focus="Hair Fall"><span class="focus-image" aria-hidden="true"></span><span class="focus-label">Hair Fall</span></button>
+          <button class="focus-choice" type="button" role="radio" aria-checked="false" data-focus="Acne & Pimples"><span class="focus-image" aria-hidden="true"></span><span class="focus-label">Acne &amp; Pimples</span></button>
+          <button class="focus-choice" type="button" role="radio" aria-checked="false" data-focus="Mental Health"><span class="focus-image" aria-hidden="true"></span><span class="focus-label">Mental Health</span></button>
+          <button class="focus-choice" type="button" role="radio" aria-checked="false" data-focus="Sexual Wellness"><span class="focus-image" aria-hidden="true"></span><span class="focus-label">Sexual Wellness</span></button>
+        </div>
+      </section>
+    </div>
+
+    <footer class="footer">
+      <button class="next" id="next" type="button" disabled>
+        <span id="next-label">Continue</span>
+        <span class="next-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></span>
+      </button>
+    </footer>
+    <div class="error" id="error" role="alert" hidden></div>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+      const STORAGE_KEY = "kamyaHealthProfile:v1";
+      const steps = [...document.querySelectorAll(".step")];
+      const backButton = document.getElementById("back");
+      const nextButton = document.getElementById("next");
+      const nextLabel = document.getElementById("next-label");
+      const progress = document.querySelector(".progress");
+      const progressFill = document.getElementById("progress-fill");
+      const stepCount = document.getElementById("step-count");
+      const nameInput = document.getElementById("name");
+      const errorBox = document.getElementById("error");
+      const profile = { name: "", gender: "", age: 25, weightKg: 65, heightCm: 170, focus: "" };
+      let currentStep = 0;
+      let errorTimer = null;
+
+      function showError(message) {
+        errorBox.textContent = message;
+        errorBox.hidden = false;
+        clearTimeout(errorTimer);
+        errorTimer = setTimeout(() => { errorBox.hidden = true; }, 3500);
+      }
+      function isValid() {
+        const key = steps[currentStep].dataset.step;
+        if (key === "name") return profile.name.trim().length >= 2;
+        if (key === "gender") return Boolean(profile.gender);
+        if (key === "focus") return Boolean(profile.focus);
+        return true;
+      }
+      function refreshNavigation() {
+        const number = currentStep + 1;
+        progressFill.style.width = `${(number / steps.length) * 100}%`;
+        progress.setAttribute("aria-valuenow", String(number));
+        stepCount.textContent = `${number} / ${steps.length}`;
+        backButton.disabled = currentStep === 0;
+        nextButton.disabled = !isValid();
+        nextLabel.textContent = currentStep === steps.length - 1 ? "Meet Kamya" : "Continue";
+      }
+      function showStep(index, direction = 1) {
+        const previous = steps[currentStep];
+        previous.classList.add(direction > 0 ? "leaving-forward" : "leaving-back");
+        previous.classList.remove("active");
+        window.setTimeout(() => previous.classList.remove("leaving-forward", "leaving-back"), 440);
+        currentStep = index;
+        const next = steps[currentStep];
+        next.style.transform = `translateX(${direction > 0 ? 48 : -48}px) scale(.985)`;
+        requestAnimationFrame(() => { next.classList.add("active"); next.style.transform = ""; });
+        refreshNavigation();
+        window.setTimeout(() => {
+          if (next.dataset.step === "name") nameInput.focus();
+          else next.querySelector("button, [tabindex]")?.focus({ preventScroll: true });
+        }, 360);
+      }
+      function finish() {
+        profile.name = profile.name.trim();
+        const payload = { ...profile, completedAt: new Date().toISOString() };
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+          localStorage.setItem("kamyaUserName", payload.name);
+        } catch {
+          showError("Your profile could not be saved in this browser.");
+          return;
+        }
+        location.assign("/kamya/kamya.html?onboarded=1");
+      }
+
+      nextButton.addEventListener("pointermove", (event) => {
+        const bounds = nextButton.getBoundingClientRect();
+        nextButton.style.setProperty("--pointer-x", `${event.clientX - bounds.left}px`);
+      });
+      nextButton.addEventListener("click", () => {
+        if (!isValid()) return;
+        if (currentStep === steps.length - 1) finish();
+        else showStep(currentStep + 1, 1);
+      });
+      backButton.addEventListener("click", () => { if (currentStep > 0) showStep(currentStep - 1, -1); });
+      nameInput.addEventListener("input", () => { profile.name = nameInput.value; refreshNavigation(); });
+      nameInput.addEventListener("keydown", (event) => { if (event.key === "Enter" && isValid()) nextButton.click(); });
+
+      document.querySelectorAll("[data-gender]").forEach((choice) => {
+        choice.addEventListener("click", () => {
+          profile.gender = choice.dataset.gender;
+          document.querySelectorAll("[data-gender]").forEach((item) => {
+            const selected = item === choice;
+            item.classList.toggle("selected", selected);
+            item.setAttribute("aria-checked", String(selected));
+          });
+          refreshNavigation();
+          window.setTimeout(() => { if (currentStep === 1) showStep(2, 1); }, 240);
+        });
+      });
+
+      document.querySelectorAll("[data-focus]").forEach((choice) => {
+        choice.addEventListener("click", () => {
+          profile.focus = choice.dataset.focus;
+          document.querySelectorAll("[data-focus]").forEach((item) => {
+            const selected = item === choice;
+            item.classList.toggle("selected", selected);
+            item.setAttribute("aria-checked", String(selected));
+          });
+          refreshNavigation();
+        });
+      });
+
+      function feetAndInches(cm) {
+        const totalInches = Math.round(cm / 2.54);
+        return `${Math.floor(totalInches / 12)}′ ${totalInches % 12}″`;
+      }
+      function setupDial(shell) {
+        const key = shell.dataset.dial;
+        const min = Number(shell.dataset.min);
+        const max = Number(shell.dataset.max);
+        const major = Number(shell.dataset.major);
+        let value = Number(shell.dataset.value);
+        let heightUnit = "cm";
+        let dragging = false;
+        let dragStartX = 0;
+        let dragStartValue = value;
+        const trackWrap = shell.querySelector(".dial-track-wrap");
+        const track = shell.querySelector(".dial-track");
+        const readout = shell.querySelector(".dial-value");
+        const unit = shell.querySelector(".dial-unit");
+
+        for (let number = min; number <= max; number += 1) {
+          const tick = document.createElement("span");
+          tick.className = `tick${number % major === 0 ? " major" : ""}`;
+          if (number % major === 0) {
+            const label = document.createElement("span");
+            label.textContent = number;
+            tick.appendChild(label);
+          }
+          track.appendChild(tick);
+        }
+        function render() {
+          value = Math.max(min, Math.min(max, Math.round(value)));
+          track.style.transform = `translateX(${-(value - min) * 16}px)`;
+          trackWrap.setAttribute("aria-valuenow", String(value));
+          if (key === "height" && heightUnit === "ft") {
+            readout.textContent = feetAndInches(value);
+            unit.textContent = "";
+            trackWrap.setAttribute("aria-valuetext", `${feetAndInches(value)} feet and inches`);
+          } else {
+            readout.textContent = value;
+            unit.textContent = key === "age" ? "years" : key === "weight" ? "kg" : "cm";
+            trackWrap.removeAttribute("aria-valuetext");
+          }
+          if (key === "age") profile.age = value;
+          if (key === "weight") profile.weightKg = value;
+          if (key === "height") profile.heightCm = value;
+        }
+        function change(delta) { value += delta; render(); }
+        shell.querySelectorAll("[data-delta]").forEach((button) => button.addEventListener("click", () => change(Number(button.dataset.delta))));
+        trackWrap.addEventListener("keydown", (event) => {
+          if (event.key === "ArrowLeft" || event.key === "ArrowDown") { event.preventDefault(); change(-1); }
+          if (event.key === "ArrowRight" || event.key === "ArrowUp") { event.preventDefault(); change(1); }
+          if (event.key === "PageDown") { event.preventDefault(); change(-major); }
+          if (event.key === "PageUp") { event.preventDefault(); change(major); }
+        });
+        trackWrap.addEventListener("pointerdown", (event) => {
+          dragging = true;
+          dragStartX = event.clientX;
+          dragStartValue = value;
+          trackWrap.setPointerCapture(event.pointerId);
+          track.style.transition = "none";
+        });
+        trackWrap.addEventListener("pointermove", (event) => {
+          if (!dragging) return;
+          value = dragStartValue - (event.clientX - dragStartX) / 16;
+          render();
+        });
+        trackWrap.addEventListener("pointerup", () => { dragging = false; track.style.transition = ""; render(); });
+        shell.querySelectorAll("[data-height-unit]").forEach((button) => {
+          button.addEventListener("click", () => {
+            heightUnit = button.dataset.heightUnit;
+            shell.querySelectorAll("[data-height-unit]").forEach((item) => item.classList.toggle("active", item === button));
+            render();
+          });
+        });
+        render();
+      }
+      document.querySelectorAll("[data-dial]").forEach(setupDial);
+      refreshNavigation();
+      window.setTimeout(() => nameInput.focus(), 350);
+    })();
+  </script>
+</body>
+</html>
