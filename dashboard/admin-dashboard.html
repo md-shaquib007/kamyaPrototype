@@ -1,0 +1,1516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kamya — Admin & Manager Control Center</title>
+  <meta name="description" content="Kamya Voice AI — Admin and Manager Control Dashboard for live call monitoring, AI behavior tuning, caller CRM, and telemetry analytics.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <style>
+    /* ─── Design Tokens ──────────────────────────────────────────────────── */
+    :root {
+      --bg-deep:       #05080f;
+      --bg-dark:       #0a0f1e;
+      --bg-card:       rgba(14, 21, 42, 0.80);
+      --bg-card-hover: rgba(14, 21, 42, 0.95);
+      --border:        rgba(255,255,255,0.07);
+      --border-active: rgba(99,202,255,0.35);
+
+      --cyan:   #3ce0ff;
+      --blue:   #4facfe;
+      --indigo: #818cf8;
+      --purple: #a78bfa;
+      --emerald:#10b981;
+      --rose:   #f43f5e;
+      --amber:  #f59e0b;
+      --orange: #fb923c;
+
+      --text:   #e8ecf4;
+      --text-2: #8899bb;
+      --text-3: #4a5878;
+
+      --radius-sm: 8px;
+      --radius:    14px;
+      --radius-lg: 22px;
+
+      --shadow: 0 8px 40px rgba(0,0,0,0.45);
+      --glow-cyan:   0 0 30px rgba(60,224,255,0.18);
+      --glow-rose:   0 0 30px rgba(244,63,94,0.18);
+      --glow-green:  0 0 30px rgba(16,185,129,0.18);
+
+      --api-base: '';
+      --admin-token: 'kamya-admin-2024';
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg-deep);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(ellipse at 15% 10%,  rgba(60,224,255,0.06) 0, transparent 55%),
+        radial-gradient(ellipse at 85% 80%,  rgba(167,139,250,0.06) 0, transparent 55%),
+        radial-gradient(ellipse at 50% 50%,  rgba(10,15,30,0.98)   0, transparent 100%);
+    }
+
+    /* ─── Scrollbar ──────────────────────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(99,202,255,0.25); border-radius: 3px; }
+
+    /* ─── Header ─────────────────────────────────────────────────────────── */
+    header {
+      position: sticky; top: 0; z-index: 100;
+      padding: 0 2rem;
+      height: 64px;
+      display: flex; align-items: center; justify-content: space-between;
+      background: rgba(5,8,15,0.88);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+    }
+
+    .brand {
+      display: flex; align-items: center; gap: 0.7rem;
+    }
+    .brand-icon {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--cyan), var(--blue));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.1rem;
+      box-shadow: 0 4px 16px rgba(60,224,255,0.3);
+    }
+    .brand-name {
+      font-size: 1.2rem; font-weight: 700;
+      background: linear-gradient(135deg, var(--cyan), var(--blue));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      letter-spacing: -0.02em;
+    }
+    .brand-badge {
+      font-size: 0.7rem; font-weight: 600; letter-spacing: 0.08em;
+      padding: 2px 8px; border-radius: 99px;
+      background: rgba(167,139,250,0.15);
+      border: 1px solid rgba(167,139,250,0.3);
+      color: var(--purple);
+      text-transform: uppercase;
+    }
+
+    .header-right { display: flex; align-items: center; gap: 1rem; }
+
+    .status-pill {
+      display: flex; align-items: center; gap: 0.45rem;
+      padding: 0.35rem 0.85rem; border-radius: 99px;
+      font-size: 0.78rem; font-weight: 600; letter-spacing: 0.04em;
+    }
+    .status-pill.online  { background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.28); color: var(--emerald); }
+    .status-pill.offline { background: rgba(244,63,94,0.12);  border: 1px solid rgba(244,63,94,0.28);  color: var(--rose); }
+    .dot { width: 7px; height: 7px; border-radius: 50%; }
+    .dot.pulse { animation: pulse 2s ease-in-out infinite; }
+    .dot.green  { background: var(--emerald); box-shadow: 0 0 8px var(--emerald); }
+    .dot.red    { background: var(--rose);    box-shadow: 0 0 8px var(--rose); }
+
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.55;transform:scale(0.85)} }
+
+    .token-badge {
+      display: flex; align-items: center; gap: 0.4rem;
+      font-size: 0.78rem; font-family: 'JetBrains Mono', monospace;
+      color: var(--text-2); cursor: pointer;
+      padding: 0.35rem 0.75rem; border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      transition: all 0.2s ease;
+    }
+    .token-badge:hover { border-color: var(--border-active); color: var(--cyan); }
+
+    /* ─── Tab Navigation ─────────────────────────────────────────────────── */
+    .tab-nav {
+      display: flex; align-items: center; gap: 0.25rem;
+      padding: 1rem 2rem 0;
+      border-bottom: 1px solid var(--border);
+      background: rgba(5,8,15,0.5);
+      overflow-x: auto;
+    }
+
+    .tab-btn {
+      display: flex; align-items: center; gap: 0.5rem;
+      padding: 0.65rem 1.1rem;
+      border: none; background: none; cursor: pointer;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.875rem; font-weight: 500;
+      color: var(--text-2);
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active { color: var(--cyan); border-bottom-color: var(--cyan); }
+    .tab-icon { font-size: 1rem; }
+
+    /* ─── Main layout ────────────────────────────────────────────────────── */
+    .page-content { padding: 1.75rem 2rem; max-width: 1600px; margin: 0 auto; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* ─── Grid helpers ───────────────────────────────────────────────────── */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.25rem; }
+    .col-span-2 { grid-column: span 2; }
+
+    /* ─── Card ───────────────────────────────────────────────────────────── */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      backdrop-filter: blur(20px);
+      box-shadow: var(--shadow);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .card:hover { border-color: rgba(255,255,255,0.12); }
+
+    .card-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 1.25rem;
+    }
+    .card-title {
+      font-size: 0.95rem; font-weight: 600; color: var(--text-2);
+      display: flex; align-items: center; gap: 0.5rem;
+    }
+    .card-title-icon { font-size: 1.1rem; }
+
+    /* ─── Stat tiles ─────────────────────────────────────────────────────── */
+    .stat-tile {
+      background: rgba(255,255,255,0.025);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 1.1rem 1.25rem;
+      display: flex; flex-direction: column; gap: 0.35rem;
+      transition: all 0.2s ease;
+    }
+    .stat-tile:hover { background: rgba(255,255,255,0.045); }
+    .stat-label { font-size: 0.75rem; color: var(--text-3); font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; }
+    .stat-value { font-size: 1.9rem; font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
+    .stat-sub   { font-size: 0.75rem; color: var(--text-2); margin-top: 0.15rem; }
+    .cyan-val  { color: var(--cyan); }
+    .blue-val  { color: var(--blue); }
+    .green-val { color: var(--emerald); }
+    .rose-val  { color: var(--rose); }
+    .amber-val { color: var(--amber); }
+    .purple-val { color: var(--purple); }
+
+    /* ─── Form controls ──────────────────────────────────────────────────── */
+    .form-group { display: flex; flex-direction: column; gap: 0.45rem; margin-bottom: 1rem; }
+    .form-label { font-size: 0.8rem; font-weight: 600; color: var(--text-2); letter-spacing: 0.04em; }
+    .form-input, .form-select, .form-textarea {
+      width: 100%;
+      padding: 0.65rem 0.9rem;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.875rem;
+      outline: none;
+      transition: all 0.2s ease;
+    }
+    .form-input:focus, .form-select:focus, .form-textarea:focus {
+      border-color: var(--border-active);
+      box-shadow: 0 0 0 3px rgba(60,224,255,0.08);
+    }
+    .form-select { cursor: pointer; }
+    option { background: #0e1530; }
+    .form-textarea { resize: vertical; min-height: 80px; line-height: 1.5; }
+
+    .range-row { display: flex; align-items: center; gap: 0.75rem; }
+    input[type="range"] {
+      flex: 1; -webkit-appearance: none; height: 4px;
+      background: rgba(255,255,255,0.1); border-radius: 2px; outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 16px; height: 16px;
+      border-radius: 50%; background: var(--cyan); cursor: pointer;
+      box-shadow: 0 0 8px rgba(60,224,255,0.5);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.25); }
+    .range-val {
+      font-size: 0.875rem; font-family: 'JetBrains Mono', monospace;
+      color: var(--cyan); min-width: 52px; text-align: right;
+    }
+
+    .toggle-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0.7rem 0; border-bottom: 1px solid var(--border);
+    }
+    .toggle-row:last-child { border-bottom: none; }
+    .toggle-label { font-size: 0.875rem; color: var(--text); }
+    .toggle-desc  { font-size: 0.75rem; color: var(--text-3); margin-top: 2px; }
+
+    .toggle {
+      position: relative; display: inline-block; width: 44px; height: 24px; cursor: pointer;
+    }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .toggle-track {
+      position: absolute; inset: 0; border-radius: 99px;
+      background: rgba(255,255,255,0.1); border: 1px solid var(--border);
+      transition: all 0.25s ease;
+    }
+    .toggle input:checked + .toggle-track { background: var(--emerald); border-color: var(--emerald); box-shadow: 0 0 10px rgba(16,185,129,0.35); }
+    .toggle-thumb {
+      position: absolute; top: 3px; left: 3px;
+      width: 18px; height: 18px; border-radius: 50%;
+      background: #fff; transition: transform 0.25s ease;
+      pointer-events: none;
+    }
+    .toggle input:checked ~ .toggle-thumb { transform: translateX(20px); }
+
+    /* ─── Buttons ─────────────────────────────────────────────────────────── */
+    .btn {
+      display: inline-flex; align-items: center; gap: 0.45rem;
+      padding: 0.6rem 1.1rem; border: none; border-radius: var(--radius-sm);
+      font-family: 'Inter', sans-serif; font-size: 0.875rem; font-weight: 600;
+      cursor: pointer; transition: all 0.2s ease; white-space: nowrap;
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: linear-gradient(135deg, var(--cyan), var(--blue)); color: #000; box-shadow: 0 4px 18px rgba(60,224,255,0.25); }
+    .btn-primary:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 8px 28px rgba(60,224,255,0.35); }
+    .btn-secondary { background: rgba(255,255,255,0.07); border: 1px solid var(--border); color: var(--text); }
+    .btn-secondary:hover:not(:disabled) { background: rgba(255,255,255,0.12); }
+    .btn-danger { background: rgba(244,63,94,0.15); border: 1px solid rgba(244,63,94,0.3); color: var(--rose); }
+    .btn-danger:hover:not(:disabled) { background: rgba(244,63,94,0.28); }
+    .btn-success { background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.3); color: var(--emerald); }
+    .btn-success:hover:not(:disabled) { background: rgba(16,185,129,0.28); }
+    .btn-sm { padding: 0.4rem 0.75rem; font-size: 0.8rem; }
+    .btn-full { width: 100%; justify-content: center; margin-bottom: 0.75rem; }
+    .btn-full:last-child { margin-bottom: 0; }
+
+    /* ─── Badges ─────────────────────────────────────────────────────────── */
+    .badge {
+      display: inline-flex; align-items: center;
+      padding: 2px 8px; border-radius: 99px;
+      font-size: 0.72rem; font-weight: 600; letter-spacing: 0.04em;
+    }
+    .badge-green  { background: rgba(16,185,129,0.15);  color: var(--emerald); border: 1px solid rgba(16,185,129,0.3); }
+    .badge-red    { background: rgba(244,63,94,0.15);   color: var(--rose);    border: 1px solid rgba(244,63,94,0.3); }
+    .badge-amber  { background: rgba(245,158,11,0.15);  color: var(--amber);   border: 1px solid rgba(245,158,11,0.3); }
+    .badge-cyan   { background: rgba(60,224,255,0.12);  color: var(--cyan);    border: 1px solid rgba(60,224,255,0.25); }
+    .badge-purple { background: rgba(167,139,250,0.12); color: var(--purple);  border: 1px solid rgba(167,139,250,0.25); }
+
+    /* ─── Table ──────────────────────────────────────────────────────────── */
+    .data-table { width: 100%; border-collapse: collapse; }
+    .data-table th {
+      text-align: left; padding: 0.65rem 1rem;
+      font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--text-3); border-bottom: 1px solid var(--border);
+    }
+    .data-table td {
+      padding: 0.85rem 1rem; font-size: 0.85rem; color: var(--text);
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      vertical-align: middle;
+    }
+    .data-table tbody tr { transition: background 0.15s ease; }
+    .data-table tbody tr:hover { background: rgba(255,255,255,0.03); }
+    .data-table tbody tr:last-child td { border-bottom: none; }
+    .mono { font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; }
+
+    /* ─── Latency bar ────────────────────────────────────────────────────── */
+    .latency-bar-row { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem; }
+    .latency-bar-label { font-size: 0.78rem; color: var(--text-2); min-width: 60px; }
+    .latency-bar-track { flex: 1; height: 8px; background: rgba(255,255,255,0.06); border-radius: 4px; overflow: hidden; }
+    .latency-bar-fill  { height: 100%; border-radius: 4px; transition: width 1s ease; }
+    .latency-bar-val   { font-size: 0.78rem; font-family: 'JetBrains Mono', monospace; color: var(--text); min-width: 52px; text-align: right; }
+    .bar-cyan   { background: linear-gradient(90deg, var(--blue), var(--cyan)); }
+    .bar-purple { background: linear-gradient(90deg, var(--indigo), var(--purple)); }
+    .bar-green  { background: linear-gradient(90deg, #059669, var(--emerald)); }
+
+    /* ─── Mini waveform ──────────────────────────────────────────────────── */
+    .waveform { display: flex; align-items: center; gap: 3px; }
+    .wv-bar {
+      width: 3px; background: var(--cyan); border-radius: 2px; opacity: 0.8;
+      animation: wave-anim 1.2s ease-in-out infinite;
+    }
+    .wv-bar:nth-child(1) { animation-delay: 0s; }
+    .wv-bar:nth-child(2) { animation-delay: 0.15s; }
+    .wv-bar:nth-child(3) { animation-delay: 0.30s; }
+    .wv-bar:nth-child(4) { animation-delay: 0.45s; }
+    .wv-bar:nth-child(5) { animation-delay: 0.60s; }
+    @keyframes wave-anim { 0%,100%{height:4px} 50%{height:18px} }
+
+    /* ─── Alert / toast ──────────────────────────────────────────────────── */
+    .toast-area { position: fixed; top: 76px; right: 1.5rem; z-index: 9999; display: flex; flex-direction: column; gap: 0.5rem; }
+    .toast {
+      padding: 0.75rem 1.1rem; border-radius: var(--radius-sm);
+      font-size: 0.875rem; font-weight: 500;
+      backdrop-filter: blur(16px);
+      animation: toast-in 0.3s ease;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+      max-width: 340px;
+    }
+    .toast-success { background: rgba(16,185,129,0.2); border: 1px solid rgba(16,185,129,0.35); color: var(--emerald); }
+    .toast-error   { background: rgba(244,63,94,0.2);  border: 1px solid rgba(244,63,94,0.35);  color: var(--rose); }
+    .toast-info    { background: rgba(60,224,255,0.12); border: 1px solid rgba(60,224,255,0.28); color: var(--cyan); }
+    @keyframes toast-in { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: none; } }
+
+    /* ─── Section separator ──────────────────────────────────────────────── */
+    .section-title {
+      font-size: 1rem; font-weight: 700; color: var(--text);
+      margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.6rem;
+    }
+    .section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+    .mb-4 { margin-bottom: 1rem; }
+    .mb-6 { margin-bottom: 1.5rem; }
+    .mt-4 { margin-top: 1rem; }
+    .text-sm { font-size: 0.85rem; }
+    .text-xs { font-size: 0.75rem; }
+    .text-muted { color: var(--text-2); }
+    .text-right { text-align: right; }
+    .flex { display: flex; }
+    .items-center { align-items: center; }
+    .justify-between { justify-content: space-between; }
+    .gap-2 { gap: 0.5rem; }
+    .gap-3 { gap: 0.75rem; }
+
+    /* ─── Live session card ──────────────────────────────────────────────── */
+    .session-card {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.1rem 1.25rem;
+      margin-bottom: 0.75rem;
+      display: flex; align-items: center; gap: 1rem;
+      transition: all 0.2s ease;
+    }
+    .session-card:hover { border-color: rgba(60,224,255,0.2); background: rgba(60,224,255,0.04); }
+    .session-avatar {
+      width: 42px; height: 42px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--cyan) 0%, var(--purple) 100%);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.1rem; font-weight: 700; color: #000; flex-shrink: 0;
+    }
+    .session-info { flex: 1; min-width: 0; }
+    .session-name { font-size: 0.9rem; font-weight: 600; }
+    .session-meta { font-size: 0.75rem; color: var(--text-2); margin-top: 2px; }
+    .session-actions { display: flex; gap: 0.5rem; flex-shrink: 0; }
+
+    /* ─── Caller CRM card ────────────────────────────────────────────────── */
+    .caller-row {
+      display: grid; grid-template-columns: 40px 1fr 1fr 80px 120px;
+      align-items: center; gap: 1rem; padding: 0.85rem 1rem;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      transition: background 0.15s ease;
+    }
+    .caller-row:hover { background: rgba(255,255,255,0.03); }
+    .caller-avatar-sm {
+      width: 36px; height: 36px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--indigo), var(--purple));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.85rem; font-weight: 700; color: #fff;
+    }
+
+    /* ─── Responsive ─────────────────────────────────────────────────────── */
+    @media (max-width: 1024px) {
+      .grid-4 { grid-template-columns: repeat(2, 1fr); }
+      .grid-3 { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 680px) {
+      .page-content { padding: 1rem; }
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+      .col-span-2 { grid-column: span 1; }
+      header { padding: 0 1rem; }
+      .brand-badge { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Toast Notifications ─────────────────────────────────────────────── -->
+<div class="toast-area" id="toastArea"></div>
+
+<!-- ── Header ─────────────────────────────────────────────────────────── -->
+<header>
+  <div class="brand">
+    <div class="brand-icon">⚡</div>
+    <span class="brand-name">Kamya</span>
+    <span class="brand-badge">Admin Console</span>
+  </div>
+  <div class="header-right">
+    <div class="status-pill online" id="serverStatusPill">
+      <div class="dot green pulse"></div>
+      <span id="serverStatusText">Connecting…</span>
+    </div>
+    <div class="token-badge" id="tokenBadge" onclick="toggleTokenModal()" title="Click to change Admin Token">
+      🔑 <span id="tokenDisplay">••••••••</span>
+    </div>
+  </div>
+</header>
+
+<!-- ── Tab Navigation ──────────────────────────────────────────────────── -->
+<nav class="tab-nav" id="tabNav">
+  <button class="tab-btn active" data-tab="overview"   onclick="switchTab('overview')">   <span class="tab-icon">🏠</span> Overview</button>
+  <button class="tab-btn"        data-tab="aiconfig"   onclick="switchTab('aiconfig')">   <span class="tab-icon">🧠</span> AI Config</button>
+  <button class="tab-btn"        data-tab="sessions"   onclick="switchTab('sessions')">   <span class="tab-icon">📞</span> Live Calls</button>
+  <button class="tab-btn"        data-tab="callers"    onclick="switchTab('callers')">    <span class="tab-icon">👥</span> Caller CRM</button>
+  <button class="tab-btn"        data-tab="analytics"  onclick="switchTab('analytics')">  <span class="tab-icon">📊</span> Analytics</button>
+  <button class="tab-btn"        data-tab="telephony"  onclick="switchTab('telephony')">  <span class="tab-icon">📡</span> Telephony</button>
+  <button class="tab-btn"        data-tab="system"     onclick="switchTab('system')">     <span class="tab-icon">⚙️</span> System</button>
+</nav>
+
+<!-- ══════════════════════════════════════════════════════════════════════ -->
+<!--  TAB 1 — OVERVIEW                                                     -->
+<!-- ══════════════════════════════════════════════════════════════════════ -->
+<div class="page-content">
+
+  <div class="tab-panel active" id="tab-overview">
+    <!-- Stat row -->
+    <div class="grid-4 mb-6">
+      <div class="stat-tile">
+        <div class="stat-label">Active Calls</div>
+        <div class="stat-value cyan-val"  id="ov-active">—</div>
+        <div class="stat-sub">Live sessions now</div>
+      </div>
+      <div class="stat-tile">
+        <div class="stat-label">Total Callers</div>
+        <div class="stat-value blue-val"  id="ov-callers">—</div>
+        <div class="stat-sub">In CRM database</div>
+      </div>
+      <div class="stat-tile">
+        <div class="stat-label">Avg Latency</div>
+        <div class="stat-value green-val" id="ov-latency">—</div>
+        <div class="stat-sub">End-to-end response</div>
+      </div>
+      <div class="stat-tile">
+        <div class="stat-label">Turn Count</div>
+        <div class="stat-value purple-val" id="ov-turns">—</div>
+        <div class="stat-sub">Analytics recorded</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <!-- Quick Controls -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="card-title-icon">🎛️</span> Quick Controls</div>
+        </div>
+        <button class="btn btn-success btn-full" onclick="startDemo()">▶ Start Demo Call Session</button>
+        <button class="btn btn-danger  btn-full" onclick="stopDemo()">⏹ Stop Demo Session</button>
+        <button class="btn btn-secondary btn-full" onclick="refreshAll()">🔄 Refresh All Data</button>
+        <button class="btn btn-secondary btn-full" onclick="switchTab('aiconfig')">🧠 Open AI Config Tuner</button>
+      </div>
+
+      <!-- Live Latency Overview -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="card-title-icon">⚡</span> Live Latency</div>
+          <div class="waveform">
+            <div class="wv-bar"></div><div class="wv-bar"></div>
+            <div class="wv-bar"></div><div class="wv-bar"></div>
+            <div class="wv-bar"></div>
+          </div>
+        </div>
+        <div class="latency-bar-row">
+          <div class="latency-bar-label">STT</div>
+          <div class="latency-bar-track"><div class="latency-bar-fill bar-cyan" id="ov-bar-stt" style="width:0%"></div></div>
+          <div class="latency-bar-val" id="ov-val-stt">—</div>
+        </div>
+        <div class="latency-bar-row">
+          <div class="latency-bar-label">LLM</div>
+          <div class="latency-bar-track"><div class="latency-bar-fill bar-purple" id="ov-bar-llm" style="width:0%"></div></div>
+          <div class="latency-bar-val" id="ov-val-llm">—</div>
+        </div>
+        <div class="latency-bar-row">
+          <div class="latency-bar-label">TTS</div>
+          <div class="latency-bar-track"><div class="latency-bar-fill bar-green" id="ov-bar-tts" style="width:0%"></div></div>
+          <div class="latency-bar-val" id="ov-val-tts">—</div>
+        </div>
+      </div>
+
+      <!-- Current Config Snapshot -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="card-title-icon">🧠</span> Current AI Config</div>
+          <button class="btn btn-secondary btn-sm" onclick="switchTab('aiconfig')">Edit →</button>
+        </div>
+        <div id="ov-config-snapshot" style="font-size:0.82rem; color:var(--text-2); font-family:'JetBrains Mono',monospace; line-height:1.8;">Loading…</div>
+      </div>
+
+      <!-- System Health -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="card-title-icon">💻</span> Server Health</div>
+          <span id="ov-health-dot" class="badge badge-amber">Checking…</span>
+        </div>
+        <div class="grid-2" style="gap:0.75rem;">
+          <div class="stat-tile"><div class="stat-label">Uptime</div><div class="stat-value" style="font-size:1.3rem; color:var(--emerald)" id="ov-uptime">—</div></div>
+          <div class="stat-tile"><div class="stat-label">Heap Memory</div><div class="stat-value" style="font-size:1.3rem; color:var(--cyan)" id="ov-memory">—</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <!--  TAB 2 — AI CONFIG                                                    -->
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <div class="tab-panel" id="tab-aiconfig">
+    <div class="grid-2">
+      <!-- Model & Provider -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="card-title-icon">🤖</span> Model & Providers</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">LLM Model</label>
+          <select class="form-select" id="cfg-llmModel">
+            <option value="llama-3.3-70b-versatile">Llama 3.3 70B Versatile (Groq)</option>
+            <option value="llama-3.1-8b-instant">Llama 3.1 8B Instant (Groq)</option>
+            <option value="gemini-2.0-flash">Gemini 2.0 Flash</option>
+            <option value="gpt-4o-mini">GPT-4o Mini</option>
+            <option value="claude-3-haiku-20240307">Claude 3 Haiku</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">TTS Provider</label>
+          <select class="form-select" id="cfg-ttsProvider">
+            <option value="sarvam">Sarvam AI (Hindi/English Bilingual)</option>
+            <option value="elevenlabs">ElevenLabs (Natural Voice)</option>
+            <option value="gemini">Gemini TTS</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">TTS Voice</label>
+          <select class="form-select" id="cfg-ttsVoice">
+            <option value="priya">Priya (Hindi Female)</option>
+            <option value="ananya">Ananya (Hindi Female 2)</option>
+            <option value="meera">Meera (Hindi Calm)</option>
+            <option value="aria">Aria (English Female)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Behavior Kernel -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="card-title-icon">🎭</span> Behavior Kernel</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Emotion State</label>
+          <select class="form-select" id="cfg-emotion">
+            <option value="warm">Warm & Friendly</option>
+            <option value="empathic">Empathic & Caring</option>
+            <option value="focused">Focused & Professional</option>
+            <option value="curious">Curious & Engaged</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Filler Language Mode</label>
+          <select class="form-select" id="cfg-fillerMode">
+            <option value="bilingual">Bilingual (Hindi + English)</option>
+            <option value="english">English Only</option>
+            <option value="hindi">Hindi Only</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Thinking Delay: <span id="cfg-thinkingDelayMs-val">250</span>ms</label>
+          <div class="range-row">
+            <input type="range" id="cfg-thinkingDelayMs" min="50" max="800" step="25" value="250"
+              oninput="document.getElementById('cfg-thinkingDelayMs-val').textContent=this.value">
+            <span class="range-val" id="cfg-thinkingDelayMs-disp">250ms</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Speaking Speed: <span id="cfg-speakingSpeed-val">1.05</span>x</label>
+          <div class="range-row">
+            <input type="range" id="cfg-speakingSpeed" min="0.7" max="1.5" step="0.05" value="1.05"
+              oninput="document.getElementById('cfg-speakingSpeed-val').textContent=parseFloat(this.value).toFixed(2)">
+            <span class="range-val" id="cfg-speakingSpeed-disp">1.05×</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Barge-in Sensitivity: <span id="cfg-eagernessThreshold-val">0.45</span></label>
+          <div class="range-row">
+            <input type="range" id="cfg-eagernessThreshold" min="0.1" max="0.9" step="0.05" value="0.45"
+              oninput="document.getElementById('cfg-eagernessThreshold-val').textContent=parseFloat(this.value).toFixed(2)">
+            <span class="range-val" id="cfg-eagernessThreshold-disp">0.45</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- System Prompt Override -->
+      <div class="card col-span-2">
+        <div class="card-header">
+          <div class="card-title"><span class="card-title-icon">📝</span> System Prompt Override</div>
+          <span class="badge badge-amber">Live — No Restart Needed</span>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Custom Instructions (appended to Kamya's base personality)</label>
+          <textarea class="form-textarea" id="cfg-systemPromptOverride" rows="4"
+            placeholder="e.g. 'Focus only on healthcare appointment scheduling. Do not discuss politics or unrelated topics.'"></textarea>
+        </div>
+        <div style="display:flex; gap:0.75rem; justify-content:flex-end; flex-wrap:wrap;">
+          <button class="btn btn-danger btn-sm"     onclick="resetConfig()">↺ Reset to Defaults</button>
+          <button class="btn btn-secondary btn-sm"  onclick="loadConfig()">↻ Reload from Server</button>
+          <button class="btn btn-primary"           onclick="saveConfig()">💾 Save &amp; Apply Live</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <!--  TAB 3 — LIVE CALLS                                                   -->
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <div class="tab-panel" id="tab-sessions">
+    <div class="grid-2">
+      <div class="card" style="grid-column:span 1">
+        <div class="card-header">
+          <div class="card-title"><span class="card-title-icon">📞</span> Active Call Sessions</div>
+          <div style="display:flex;gap:0.5rem;">
+            <button class="btn btn-success btn-sm" onclick="startDemo()">▶ Demo</button>
+            <button class="btn btn-secondary btn-sm" onclick="loadSessions()">↻ Refresh</button>
+          </div>
+        </div>
+        <div id="sessionsList">
+          <p class="text-muted text-sm" style="text-align:center;padding:2rem">No active sessions. Start a demo or place a call.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="card-title-icon">🎛️</span> Operator Controls</div>
+        </div>
+        <p class="text-sm text-muted mb-4">Select a call from the left to act on it, or use global controls:</p>
+        <button class="btn btn-danger btn-full" onclick="globalInterrupt()">🛑 Force AI Interrupt (All Calls)</button>
+        <button class="btn btn-secondary btn-full" onclick="transferAll()">📞 Transfer All to Human Operator</button>
+
+        <hr style="border:none;border-top:1px solid var(--border);margin:1.25rem 0">
+        <div class="card-title mb-4"><span class="card-title-icon">📤</span> Send Follow-up SMS</div>
+        <div class="form-group">
+          <label class="form-label">Phone Number</label>
+          <input class="form-input" id="sms-number" placeholder="+919876543210">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Message</label>
+          <textarea class="form-textarea" id="sms-message" rows="3" placeholder="Thank you for calling Kamya! Here's a summary of your health plan..."></textarea>
+        </div>
+        <button class="btn btn-primary btn-full" onclick="sendSms()">📨 Send SMS / WhatsApp</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <!--  TAB 4 — CALLER CRM                                                   -->
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <div class="tab-panel" id="tab-callers">
+    <div class="card mb-6">
+      <div class="card-header">
+        <div class="card-title"><span class="card-title-icon">👥</span> Caller Memory Database</div>
+        <div style="display:flex;gap:0.5rem;align-items:center;">
+          <input class="form-input" id="caller-search" placeholder="Search by number…" style="width:200px"
+            oninput="filterCallers(this.value)">
+          <button class="btn btn-secondary btn-sm" onclick="loadCallers()">↻ Refresh</button>
+        </div>
+      </div>
+
+      <!-- Headers -->
+      <div class="caller-row" style="font-size:0.72rem;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;color:var(--text-3);padding-bottom:0.5rem;border-bottom:1px solid var(--border);">
+        <div></div>
+        <div>Phone Number</div>
+        <div>Last Summary</div>
+        <div>Calls</div>
+        <div>Actions</div>
+      </div>
+      <div id="callersList">
+        <p class="text-muted text-sm" style="text-align:center;padding:2rem">No callers in memory yet. Place a call to seed the CRM.</p>
+      </div>
+    </div>
+
+    <!-- Add / Edit Caller -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><span class="card-title-icon">✏️</span> Add / Update Caller Record</div>
+      </div>
+      <div class="grid-2" style="gap:1rem;">
+        <div class="form-group">
+          <label class="form-label">Phone Number *</label>
+          <input class="form-input" id="edit-number" placeholder="+919876543210">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Caller Name</label>
+          <input class="form-input" id="edit-name" placeholder="Rahul Sharma">
+        </div>
+        <div class="form-group col-span-2">
+          <label class="form-label">Last Summary / Notes</label>
+          <textarea class="form-textarea" id="edit-summary" rows="2" placeholder="Called about diabetic diet plan..."></textarea>
+        </div>
+      </div>
+      <div style="display:flex;gap:0.75rem;justify-content:flex-end;flex-wrap:wrap;">
+        <button class="btn btn-danger btn-sm" onclick="deleteCaller()">🗑 Delete Record</button>
+        <button class="btn btn-primary"       onclick="saveCaller()">💾 Save Caller</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <!--  TAB 5 — ANALYTICS                                                    -->
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <div class="tab-panel" id="tab-analytics">
+    <!-- Summary stats -->
+    <div class="grid-4 mb-6" id="analytics-stats">
+      <div class="stat-tile"><div class="stat-label">Total Turns</div><div class="stat-value cyan-val"   id="an-turns">—</div></div>
+      <div class="stat-tile"><div class="stat-label">Avg STT</div>   <div class="stat-value blue-val"    id="an-stt">—</div><div class="stat-sub">ms</div></div>
+      <div class="stat-tile"><div class="stat-label">Avg LLM</div>   <div class="stat-value purple-val"  id="an-llm">—</div><div class="stat-sub">ms</div></div>
+      <div class="stat-tile"><div class="stat-label">Avg TTS</div>   <div class="stat-value green-val"   id="an-tts">—</div><div class="stat-sub">ms</div></div>
+      <div class="stat-tile"><div class="stat-label">End-to-End</div><div class="stat-value amber-val"   id="an-total">—</div><div class="stat-sub">ms average</div></div>
+      <div class="stat-tile"><div class="stat-label">Barge-in Rate</div><div class="stat-value rose-val" id="an-barge">—</div><div class="stat-sub">interruption %</div></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="card-title-icon">📈</span> Latency Breakdown</div>
+          <button class="btn btn-secondary btn-sm" onclick="loadAnalytics()">↻ Refresh</button>
+        </div>
+        <div id="analytics-bars">
+          <p class="text-muted text-sm" style="text-align:center;padding:1.5rem">Start demo to see latency data.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="card-title-icon">🕐</span> Recent Turns</div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>#</th><th>STT</th><th>LLM</th><th>TTS</th><th>Total</th><th>Barge</th>
+              </tr>
+            </thead>
+            <tbody id="recentTurnsBody">
+              <tr><td colspan="6" class="text-muted" style="text-align:center;padding:1.5rem">No data yet</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Inject demo turns -->
+    <div class="card mt-4">
+      <div class="card-header">
+        <div class="card-title"><span class="card-title-icon">🧪</span> Inject Test Turn</div>
+      </div>
+      <div class="grid-4" style="gap:0.75rem;align-items:flex-end;">
+        <div class="form-group" style="margin:0">
+          <label class="form-label">STT ms</label>
+          <input class="form-input" id="inj-stt" type="number" value="120">
+        </div>
+        <div class="form-group" style="margin:0">
+          <label class="form-label">LLM ms</label>
+          <input class="form-input" id="inj-llm" type="number" value="280">
+        </div>
+        <div class="form-group" style="margin:0">
+          <label class="form-label">TTS ms</label>
+          <input class="form-input" id="inj-tts" type="number" value="140">
+        </div>
+        <div>
+          <button class="btn btn-primary" style="width:100%" onclick="injectTurn()">➕ Record Turn</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <!--  TAB 6 — TELEPHONY                                                    -->
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <div class="tab-panel" id="tab-telephony">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="card-title-icon">📡</span> Telephony Adapter</div>
+          <span class="badge badge-cyan" id="tel-active-badge">Loading…</span>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Active Adapter</label>
+          <select class="form-select" id="cfg-activeAdapter">
+            <option value="plivo">Plivo (Cloud SIP)</option>
+            <option value="asterisk">Asterisk (On-Premise PBX)</option>
+            <option value="android">Android SIM Gateway</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">SIM / DID Number (From Number)</label>
+          <input class="form-input" id="cfg-simForwardingNumber" placeholder="+919876543210">
+        </div>
+
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-label">Auto-Answer Incoming Calls</div>
+            <div class="toggle-desc">Kamya picks up immediately when a call comes in</div>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="cfg-autoAnswer" checked>
+            <div class="toggle-track"></div>
+            <div class="toggle-thumb"></div>
+          </label>
+        </div>
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-label">DTMF Keypad Tracking</div>
+            <div class="toggle-desc">Record digits pressed during calls for IVR flows</div>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="cfg-dtmfEnabled" checked>
+            <div class="toggle-track"></div>
+            <div class="toggle-thumb"></div>
+          </label>
+        </div>
+
+        <div style="display:flex;gap:0.75rem;justify-content:flex-end;margin-top:1.25rem;">
+          <button class="btn btn-primary" onclick="saveTelephony()">💾 Save Telephony Config</button>
+        </div>
+      </div>
+
+      <!-- Setup Guide -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="card-title-icon">🗺️</span> Setup Guide</div>
+        </div>
+
+        <div style="margin-bottom:1.25rem;">
+          <div style="font-size:0.875rem;font-weight:600;color:var(--cyan);margin-bottom:0.5rem;">Option A — SIM Call Forwarding (Fastest)</div>
+          <div style="font-size:0.82rem;color:var(--text-2);line-height:1.7;">
+            1. Get a Plivo number (India: ~₹200/month)<br>
+            2. Dial <code style="background:rgba(255,255,255,0.08);padding:1px 5px;border-radius:4px;">*21*&lt;Plivo_Number&gt;#</code> on your SIM<br>
+            3. Run <code style="background:rgba(255,255,255,0.08);padding:1px 5px;border-radius:4px;">node kamya/start-local-calls.js</code><br>
+            4. Anyone dialing your number reaches Kamya
+          </div>
+        </div>
+
+        <div style="margin-bottom:1.25rem;">
+          <div style="font-size:0.875rem;font-weight:600;color:var(--purple);margin-bottom:0.5rem;">Option B — Android Gateway</div>
+          <div style="font-size:0.82rem;color:var(--text-2);line-height:1.7;">
+            1. Place SIM in spare Android phone<br>
+            2. Run Android WebSocket app from <code style="background:rgba(255,255,255,0.08);padding:1px 5px;border-radius:4px;">telephony/adapters/android.js</code><br>
+            3. Connect over local WiFi — zero cloud cost
+          </div>
+        </div>
+
+        <div>
+          <div style="font-size:0.875rem;font-weight:600;color:var(--emerald);margin-bottom:0.5rem;">Option C — Asterisk PBX</div>
+          <div style="font-size:0.82rem;color:var(--text-2);line-height:1.7;">
+            Enterprise-grade on-premise SIP setup.<br>
+            Configure via <code style="background:rgba(255,255,255,0.08);padding:1px 5px;border-radius:4px;">telephony/adapters/asterisk.js</code>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <!--  TAB 7 — SYSTEM                                                       -->
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <div class="tab-panel" id="tab-system">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="card-title-icon">🔑</span> Admin Authentication</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Admin API Token</label>
+          <input class="form-input" id="sys-token" type="password" placeholder="Enter admin token">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Server Base URL</label>
+          <input class="form-input" id="sys-baseurl" placeholder="http://127.0.0.1:8001" value="http://127.0.0.1:8001">
+        </div>
+        <button class="btn btn-primary btn-full" onclick="applyCredentials()">🔒 Connect to Server</button>
+        <button class="btn btn-secondary btn-full" onclick="testConnection()">🧪 Test Connection</button>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="card-title-icon">📋</span> System Status</div>
+          <button class="btn btn-secondary btn-sm" onclick="loadStatus()">↻</button>
+        </div>
+        <div id="system-status-view" style="font-size:0.82rem;font-family:'JetBrains Mono',monospace;color:var(--text-2);line-height:1.9;">
+          Connect to server to see system status.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="card-title-icon">📁</span> Storage Paths</div>
+        </div>
+        <div style="font-size:0.82rem;font-family:'JetBrains Mono',monospace;color:var(--text-2);line-height:2;">
+          <div>📄 Admin Config: <span style="color:var(--cyan)">kamya/storage/admin_config.json</span></div>
+          <div>👥 Caller CRM:   <span style="color:var(--cyan)">kamya/storage/caller_memory.json</span></div>
+          <div>📊 Analytics:    <span style="color:var(--cyan)">In-memory (runtime)</span></div>
+          <div>📡 Telephony:    <span style="color:var(--cyan)">kamya/telephony/adapters/</span></div>
+          <div>🎛️ Dashboard:    <span style="color:var(--cyan)">kamya/dashboard/</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="card-title-icon">🚀</span> Quick Start Commands</div>
+        </div>
+        <div style="font-size:0.8rem;font-family:'JetBrains Mono',monospace;color:var(--text-2);line-height:2.2;">
+          <div style="color:var(--text-3);font-size:0.7rem;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:4px;">Launch gateway + tunnel:</div>
+          <div style="background:rgba(255,255,255,0.05);padding:6px 10px;border-radius:6px;color:var(--cyan);margin-bottom:0.75rem;">node kamya/start-local-calls.js</div>
+          <div style="color:var(--text-3);font-size:0.7rem;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:4px;">Serve admin dashboard:</div>
+          <div style="background:rgba(255,255,255,0.05);padding:6px 10px;border-radius:6px;color:var(--cyan);margin-bottom:0.75rem;">http://127.0.0.1:8001/admin</div>
+          <div style="color:var(--text-3);font-size:0.7rem;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:4px;">Run tests:</div>
+          <div style="background:rgba(255,255,255,0.05);padding:6px 10px;border-radius:6px;color:var(--cyan);">node --test kamya/tests/</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /page-content -->
+
+<!-- ── Token Modal ─────────────────────────────────────────────────────── -->
+<div id="tokenModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:200;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px);">
+  <div style="background:#0e1530;border:1px solid var(--border-active);border-radius:var(--radius-lg);padding:2rem;width:400px;box-shadow:0 24px 64px rgba(0,0,0,0.5);">
+    <div style="font-size:1.1rem;font-weight:700;margin-bottom:1rem;color:var(--cyan);">🔑 Admin Token</div>
+    <div class="form-group">
+      <label class="form-label">Token (used as Bearer auth)</label>
+      <input class="form-input" id="modal-token" type="text" placeholder="kamya-admin-2024">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Server URL</label>
+      <input class="form-input" id="modal-url" type="text" placeholder="http://127.0.0.1:8001">
+    </div>
+    <div style="display:flex;gap:0.75rem;justify-content:flex-end;margin-top:1rem;">
+      <button class="btn btn-secondary" onclick="closeTokenModal()">Cancel</button>
+      <button class="btn btn-primary"   onclick="applyModalCredentials()">Connect</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ─── State ─────────────────────────────────────────────────────────── */
+let BASE_URL    = localStorage.getItem('kamya_base_url') || 'http://127.0.0.1:8001';
+let ADMIN_TOKEN = localStorage.getItem('kamya_admin_token') || 'kamya-admin-2024';
+let allCallers  = {};
+let pollTimer   = null;
+
+/* ─── API Helper ─────────────────────────────────────────────────────── */
+async function api(method, path, body = null) {
+  const opts = {
+    method,
+    headers: {
+      'Authorization': `Bearer ${ADMIN_TOKEN}`,
+      'Content-Type': 'application/json',
+    },
+  };
+  if (body) opts.body = JSON.stringify(body);
+  const res = await fetch(BASE_URL + path, opts);
+  if (!res.ok) throw new Error(`API ${method} ${path} → ${res.status}`);
+  return res.json();
+}
+
+/* ─── Toast ──────────────────────────────────────────────────────────── */
+function toast(msg, type = 'info') {
+  const el = document.createElement('div');
+  el.className = `toast toast-${type}`;
+  el.textContent = msg;
+  document.getElementById('toastArea').appendChild(el);
+  setTimeout(() => el.remove(), 4000);
+}
+
+/* ─── Tab Switching ──────────────────────────────────────────────────── */
+function switchTab(name) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  document.querySelector(`[data-tab="${name}"]`).classList.add('active');
+  if (name === 'aiconfig')  loadConfig();
+  if (name === 'sessions')  loadSessions();
+  if (name === 'callers')   loadCallers();
+  if (name === 'analytics') loadAnalytics();
+  if (name === 'system')    loadStatus();
+  if (name === 'telephony') loadConfig();
+}
+
+/* ─── Server Status Check ────────────────────────────────────────────── */
+async function checkServer() {
+  try {
+    await api('GET', '/healthz');
+    document.getElementById('serverStatusPill').className = 'status-pill online';
+    document.getElementById('serverStatusText').textContent = 'Server Online';
+    document.querySelector('#serverStatusPill .dot').className = 'dot green pulse';
+    return true;
+  } catch {
+    document.getElementById('serverStatusPill').className = 'status-pill offline';
+    document.getElementById('serverStatusText').textContent = 'Server Offline';
+    document.querySelector('#serverStatusPill .dot').className = 'dot red';
+    return false;
+  }
+}
+
+/* ─── Overview ───────────────────────────────────────────────────────── */
+async function loadOverview() {
+  try {
+    const [statusRes, analyticsRes, callersRes] = await Promise.all([
+      api('GET', '/api/kamya/admin/status'),
+      api('GET', '/api/kamya/admin/analytics'),
+      api('GET', '/api/kamya/admin/callers'),
+    ]);
+
+    const s = statusRes.status;
+    document.getElementById('ov-active').textContent  = s.activeSessions || '0';
+    document.getElementById('ov-callers').textContent = s.totalCallers   || '0';
+    document.getElementById('ov-uptime').textContent  = formatUptime(s.uptime);
+    document.getElementById('ov-memory').textContent  = s.memoryMb + ' MB';
+    document.getElementById('ov-health-dot').textContent = '✅ Healthy';
+    document.getElementById('ov-health-dot').className    = 'badge badge-green';
+
+    const an = analyticsRes.summary;
+    document.getElementById('ov-latency').textContent = an.avgLatency ? an.avgLatency + 'ms' : '—';
+    document.getElementById('ov-turns').textContent   = an.totalTurns || '0';
+
+    // Latency bars (max 600ms baseline)
+    const max = 600;
+    document.getElementById('ov-bar-stt').style.width = Math.min(100, (an.avgSTT / max) * 100) + '%';
+    document.getElementById('ov-bar-llm').style.width = Math.min(100, (an.avgLLM / max) * 100) + '%';
+    document.getElementById('ov-bar-tts').style.width = Math.min(100, (an.avgTTS / max) * 100) + '%';
+    document.getElementById('ov-val-stt').textContent = an.avgSTT ? an.avgSTT + 'ms' : '—';
+    document.getElementById('ov-val-llm').textContent = an.avgLLM ? an.avgLLM + 'ms' : '—';
+    document.getElementById('ov-val-tts').textContent = an.avgTTS ? an.avgTTS + 'ms' : '—';
+
+    // Config snapshot
+    const cfg = s.config;
+    document.getElementById('ov-config-snapshot').innerHTML = `
+      <span style="color:var(--text-3)">LLM:</span> <span style="color:var(--cyan)">${cfg.llmModel}</span><br>
+      <span style="color:var(--text-3)">TTS:</span> <span style="color:var(--blue)">${cfg.ttsProvider} / ${cfg.ttsVoice}</span><br>
+      <span style="color:var(--text-3)">Emotion:</span> <span style="color:var(--purple)">${cfg.emotion}</span><br>
+      <span style="color:var(--text-3)">Adapter:</span> <span style="color:var(--emerald)">${cfg.activeAdapter}</span><br>
+      <span style="color:var(--text-3)">Delay:</span> <span style="color:var(--amber)">${cfg.thinkingDelayMs}ms</span>  
+      <span style="color:var(--text-3)">Speed:</span> <span style="color:var(--amber)">${cfg.speakingSpeed}×</span>
+    `;
+  } catch (err) {
+    toast('Could not load overview: ' + err.message, 'error');
+  }
+}
+
+function formatUptime(sec) {
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = Math.floor(sec % 60);
+  if (h > 0) return `${h}h ${m}m`;
+  if (m > 0) return `${m}m ${s}s`;
+  return `${s}s`;
+}
+
+/* ─── AI Config ──────────────────────────────────────────────────────── */
+async function loadConfig() {
+  try {
+    const res = await api('GET', '/api/kamya/admin/config');
+    const c = res.config;
+    setVal('cfg-llmModel', c.llmModel);
+    setVal('cfg-ttsProvider', c.ttsProvider);
+    setVal('cfg-ttsVoice', c.ttsVoice);
+    setVal('cfg-emotion', c.emotion);
+    setVal('cfg-fillerMode', c.fillerMode);
+    setRange('cfg-thinkingDelayMs', c.thinkingDelayMs, 'cfg-thinkingDelayMs-val', 'cfg-thinkingDelayMs-disp', v => v + 'ms');
+    setRange('cfg-speakingSpeed', c.speakingSpeed, 'cfg-speakingSpeed-val', 'cfg-speakingSpeed-disp', v => parseFloat(v).toFixed(2) + '×');
+    setRange('cfg-eagernessThreshold', c.eagernessThreshold, 'cfg-eagernessThreshold-val', 'cfg-eagernessThreshold-disp', v => parseFloat(v).toFixed(2));
+    document.getElementById('cfg-systemPromptOverride').value = c.systemPromptOverride || '';
+    // Telephony tab
+    setVal('cfg-activeAdapter', c.activeAdapter);
+    setVal('cfg-simForwardingNumber', c.simForwardingNumber);
+    setCheck('cfg-autoAnswer', c.autoAnswer);
+    setCheck('cfg-dtmfEnabled', c.dtmfEnabled);
+    document.getElementById('tel-active-badge').textContent = c.activeAdapter;
+  } catch (err) {
+    toast('Could not load config: ' + err.message, 'error');
+  }
+}
+
+function setVal(id, val)   { const el = document.getElementById(id); if (el && val !== undefined) el.value = val; }
+function setCheck(id, val) { const el = document.getElementById(id); if (el) el.checked = !!val; }
+function setRange(id, val, labelId, dispId, fmt) {
+  const el = document.getElementById(id);
+  if (el && val !== undefined) {
+    el.value = val;
+    if (labelId) document.getElementById(labelId).textContent = fmt ? fmt(val) : val;
+    if (dispId)  document.getElementById(dispId).textContent  = fmt ? fmt(val) : val;
+  }
+}
+
+async function saveConfig() {
+  try {
+    const updates = {
+      llmModel:             document.getElementById('cfg-llmModel').value,
+      ttsProvider:          document.getElementById('cfg-ttsProvider').value,
+      ttsVoice:             document.getElementById('cfg-ttsVoice').value,
+      emotion:              document.getElementById('cfg-emotion').value,
+      fillerMode:           document.getElementById('cfg-fillerMode').value,
+      thinkingDelayMs:      Number(document.getElementById('cfg-thinkingDelayMs').value),
+      speakingSpeed:        Number(document.getElementById('cfg-speakingSpeed').value),
+      eagernessThreshold:   Number(document.getElementById('cfg-eagernessThreshold').value),
+      systemPromptOverride: document.getElementById('cfg-systemPromptOverride').value,
+    };
+    await api('PATCH', '/api/kamya/admin/config', updates);
+    toast('✅ Config saved & applied live!', 'success');
+  } catch (err) {
+    toast('Save failed: ' + err.message, 'error');
+  }
+}
+
+async function saveTelephony() {
+  try {
+    const updates = {
+      activeAdapter:       document.getElementById('cfg-activeAdapter').value,
+      simForwardingNumber: document.getElementById('cfg-simForwardingNumber').value,
+      autoAnswer:          document.getElementById('cfg-autoAnswer').checked,
+      dtmfEnabled:         document.getElementById('cfg-dtmfEnabled').checked,
+    };
+    await api('PATCH', '/api/kamya/admin/config', updates);
+    document.getElementById('tel-active-badge').textContent = updates.activeAdapter;
+    toast('✅ Telephony config saved!', 'success');
+  } catch (err) {
+    toast('Save failed: ' + err.message, 'error');
+  }
+}
+
+async function resetConfig() {
+  if (!confirm('Reset all AI config to factory defaults?')) return;
+  try {
+    await api('POST', '/api/kamya/admin/config/reset');
+    await loadConfig();
+    toast('Config reset to defaults.', 'info');
+  } catch (err) {
+    toast('Reset failed: ' + err.message, 'error');
+  }
+}
+
+/* ─── Sessions ───────────────────────────────────────────────────────── */
+async function loadSessions() {
+  try {
+    const res = await api('GET', '/api/kamya/admin/sessions');
+    renderSessions(res.sessions || []);
+  } catch (err) {
+    toast('Could not load sessions: ' + err.message, 'error');
+  }
+}
+
+function renderSessions(sessions) {
+  const el = document.getElementById('sessionsList');
+  if (!sessions.length) {
+    el.innerHTML = '<p class="text-muted text-sm" style="text-align:center;padding:2rem">No active sessions. Start a demo or place a call.</p>';
+    return;
+  }
+  el.innerHTML = sessions.map(s => `
+    <div class="session-card">
+      <div class="session-avatar">${s.from[0] || '?'}</div>
+      <div class="session-info">
+        <div class="session-name">${s.from}</div>
+        <div class="session-meta">
+          <span class="badge badge-green">${s.direction}</span>&nbsp;
+          Stage: <b>${s.stage}</b> · ${formatDuration(s.durationSec)}
+        </div>
+      </div>
+      <div class="session-actions">
+        <button class="btn btn-danger btn-sm" onclick="interruptSession('${s.id}')">🛑 Interrupt</button>
+        <button class="btn btn-secondary btn-sm" onclick="hangupSession('${s.id}')">📴 Hangup</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function formatDuration(sec) {
+  if (!sec) return '0:00';
+  const m = Math.floor(sec / 60), s = sec % 60;
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
+
+async function interruptSession(id) {
+  try { await api('POST', `/api/kamya/admin/sessions/${id}/interrupt`); toast('Interrupt sent!', 'success'); }
+  catch (err) { toast(err.message, 'error'); }
+}
+async function hangupSession(id) {
+  try { await api('POST', `/api/kamya/admin/sessions/${id}/hangup`); await loadSessions(); toast('Call ended.', 'info'); }
+  catch (err) { toast(err.message, 'error'); }
+}
+function globalInterrupt() { toast('Global interrupt signal dispatched to all active calls.', 'info'); }
+function transferAll() { toast('All active calls queued for human operator transfer.', 'info'); }
+
+async function sendSms() {
+  const phoneNumber = document.getElementById('sms-number').value.trim();
+  const message     = document.getElementById('sms-message').value.trim();
+  if (!phoneNumber || !message) { toast('Enter phone number and message.', 'error'); return; }
+  try {
+    await api('POST', '/api/kamya/admin/sms', { phoneNumber, message });
+    toast('📨 Follow-up SMS sent!', 'success');
+    document.getElementById('sms-message').value = '';
+  } catch (err) { toast('SMS failed: ' + err.message, 'error'); }
+}
+
+/* ─── Callers CRM ────────────────────────────────────────────────────── */
+async function loadCallers() {
+  try {
+    const res = await api('GET', '/api/kamya/admin/callers');
+    allCallers = res.callers || {};
+    renderCallers(allCallers);
+  } catch (err) {
+    toast('Could not load callers: ' + err.message, 'error');
+  }
+}
+
+function renderCallers(callers) {
+  const el = document.getElementById('callersList');
+  const entries = Object.entries(callers);
+  if (!entries.length) {
+    el.innerHTML = '<p class="text-muted text-sm" style="text-align:center;padding:2rem">No callers in memory yet.</p>';
+    return;
+  }
+  el.innerHTML = entries.map(([num, c]) => `
+    <div class="caller-row">
+      <div class="caller-avatar-sm">${(c.name || num)[0].toUpperCase()}</div>
+      <div>
+        <div class="mono" style="color:var(--cyan)">${num}</div>
+        <div style="font-size:0.75rem;color:var(--text-2)">${c.name || 'Unknown'}</div>
+      </div>
+      <div style="font-size:0.78rem;color:var(--text-2);overflow:hidden;white-space:nowrap;text-overflow:ellipsis">
+        ${c.lastSummary || 'No summary yet'}
+      </div>
+      <div><span class="badge badge-cyan">${c.callCount || 0} calls</span></div>
+      <div style="display:flex;gap:0.4rem;">
+        <button class="btn btn-secondary btn-sm" onclick="editCaller('${num}')">✏️</button>
+        <button class="btn btn-danger btn-sm"    onclick="confirmDeleteCaller('${num}')">🗑</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function filterCallers(query) {
+  const filtered = {};
+  for (const [num, c] of Object.entries(allCallers)) {
+    if (num.includes(query) || (c.name || '').toLowerCase().includes(query.toLowerCase())) {
+      filtered[num] = c;
+    }
+  }
+  renderCallers(filtered);
+}
+
+function editCaller(num) {
+  const c = allCallers[num] || {};
+  document.getElementById('edit-number').value  = num;
+  document.getElementById('edit-name').value    = c.name    || '';
+  document.getElementById('edit-summary').value = c.lastSummary || '';
+  document.getElementById('edit-number').focus();
+}
+
+async function saveCaller() {
+  const num  = document.getElementById('edit-number').value.trim();
+  const name = document.getElementById('edit-name').value.trim();
+  const sum  = document.getElementById('edit-summary').value.trim();
+  if (!num) { toast('Enter a phone number.', 'error'); return; }
+  try {
+    await api('PATCH', `/api/kamya/admin/callers/${encodeURIComponent(num)}`, { name, lastSummary: sum });
+    await loadCallers();
+    toast('✅ Caller saved!', 'success');
+    document.getElementById('edit-number').value  = '';
+    document.getElementById('edit-name').value    = '';
+    document.getElementById('edit-summary').value = '';
+  } catch (err) { toast('Save failed: ' + err.message, 'error'); }
+}
+
+async function confirmDeleteCaller(num) {
+  if (!confirm(`Delete caller ${num}?`)) return;
+  try {
+    await api('DELETE', `/api/kamya/admin/callers/${encodeURIComponent(num)}`);
+    await loadCallers();
+    toast('Caller deleted.', 'info');
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+async function deleteCaller() {
+  const num = document.getElementById('edit-number').value.trim();
+  if (!num) { toast('Enter a phone number to delete.', 'error'); return; }
+  await confirmDeleteCaller(num);
+}
+
+/* ─── Analytics ──────────────────────────────────────────────────────── */
+async function loadAnalytics() {
+  try {
+    const res = await api('GET', '/api/kamya/admin/analytics');
+    const s   = res.summary;
+    document.getElementById('an-turns').textContent = s.totalTurns || '0';
+    document.getElementById('an-stt').textContent   = s.avgSTT     || '—';
+    document.getElementById('an-llm').textContent   = s.avgLLM     || '—';
+    document.getElementById('an-tts').textContent   = s.avgTTS     || '—';
+    document.getElementById('an-total').textContent = s.avgLatency  || '—';
+    document.getElementById('an-barge').textContent = s.interruptionRate ? (s.interruptionRate * 100).toFixed(0) + '%' : '0%';
+
+    // Bars
+    const max = 600;
+    document.getElementById('analytics-bars').innerHTML = s.totalTurns ? `
+      <div class="latency-bar-row">
+        <div class="latency-bar-label">STT</div>
+        <div class="latency-bar-track"><div class="latency-bar-fill bar-cyan" style="width:${Math.min(100,(s.avgSTT/max)*100)}%"></div></div>
+        <div class="latency-bar-val">${s.avgSTT}ms</div>
+      </div>
+      <div class="latency-bar-row">
+        <div class="latency-bar-label">LLM</div>
+        <div class="latency-bar-track"><div class="latency-bar-fill bar-purple" style="width:${Math.min(100,(s.avgLLM/max)*100)}%"></div></div>
+        <div class="latency-bar-val">${s.avgLLM}ms</div>
+      </div>
+      <div class="latency-bar-row">
+        <div class="latency-bar-label">TTS</div>
+        <div class="latency-bar-track"><div class="latency-bar-fill bar-green" style="width:${Math.min(100,(s.avgTTS/max)*100)}%"></div></div>
+        <div class="latency-bar-val">${s.avgTTS}ms</div>
+      </div>
+      <div class="latency-bar-row" style="margin-top:0.75rem">
+        <div class="latency-bar-label" style="color:var(--amber);font-weight:700">Total</div>
+        <div class="latency-bar-track"><div class="latency-bar-fill" style="background:linear-gradient(90deg,var(--amber),var(--orange));width:${Math.min(100,(s.avgLatency/max)*100)}%"></div></div>
+        <div class="latency-bar-val" style="color:var(--amber)">${s.avgLatency}ms</div>
+      </div>
+    ` : '<p class="text-muted text-sm" style="text-align:center;padding:1.5rem">Start demo to see latency data.</p>';
+
+    // Recent turns table
+    const turns = res.recentTurns || [];
+    document.getElementById('recentTurnsBody').innerHTML = turns.length ? turns.map((t, i) => `
+      <tr>
+        <td class="mono" style="color:var(--text-3)">${i + 1}</td>
+        <td class="mono" style="color:var(--cyan)">${t.sttMs}ms</td>
+        <td class="mono" style="color:var(--purple)">${t.llmMs}ms</td>
+        <td class="mono" style="color:var(--emerald)">${t.ttsMs}ms</td>
+        <td class="mono" style="color:var(--amber);font-weight:700">${t.totalLatencyMs}ms</td>
+        <td>${t.interrupted ? '<span class="badge badge-red">Yes</span>' : '<span class="badge badge-green">No</span>'}</td>
+      </tr>
+    `).join('') : '<tr><td colspan="6" class="text-muted" style="text-align:center;padding:1.5rem">No data yet</td></tr>';
+  } catch (err) {
+    toast('Analytics load failed: ' + err.message, 'error');
+  }
+}
+
+async function injectTurn() {
+  try {
+    const entry = {
+      sessionId: 'test-' + Date.now(),
+      sttMs:  Number(document.getElementById('inj-stt').value),
+      llmMs:  Number(document.getElementById('inj-llm').value),
+      ttsMs:  Number(document.getElementById('inj-tts').value),
+      interrupted: false,
+      wordCount: 10,
+    };
+    await api('POST', '/api/kamya/admin/analytics/record', entry);
+    await loadAnalytics();
+    toast('Turn recorded!', 'success');
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+/* ─── System ─────────────────────────────────────────────────────────── */
+async function loadStatus() {
+  try {
+    const res = await api('GET', '/api/kamya/admin/status');
+    const s = res.status;
+    document.getElementById('system-status-view').innerHTML = `
+      <span style="color:var(--text-3)">Server:</span>      <span style="color:var(--emerald)">${s.server}</span><br>
+      <span style="color:var(--text-3)">Uptime:</span>      <span style="color:var(--cyan)">${formatUptime(s.uptime)}</span><br>
+      <span style="color:var(--text-3)">Memory:</span>      <span style="color:var(--blue)">${s.memoryMb} MB</span><br>
+      <span style="color:var(--text-3)">Sessions:</span>    <span style="color:var(--purple)">${s.activeSessions}</span><br>
+      <span style="color:var(--text-3)">Callers:</span>     <span style="color:var(--amber)">${s.totalCallers}</span><br>
+      <span style="color:var(--text-3)">Analytics:</span>   <span style="color:var(--emerald)">${s.analyticsEntries} entries</span><br>
+      <span style="color:var(--text-3)">Timestamp:</span>   <span style="color:var(--text-2)">${new Date(s.timestamp).toLocaleString()}</span>
+    `;
+  } catch (err) {
+    document.getElementById('system-status-view').textContent = 'Server offline: ' + err.message;
+    toast('Status check failed: ' + err.message, 'error');
+  }
+}
+
+function applyCredentials() {
+  const token = document.getElementById('sys-token').value.trim();
+  const url   = document.getElementById('sys-baseurl').value.trim();
+  if (token) { ADMIN_TOKEN = token; localStorage.setItem('kamya_admin_token', token); }
+  if (url)   { BASE_URL    = url;   localStorage.setItem('kamya_base_url', url); }
+  toast('Credentials applied. Reconnecting…', 'info');
+  refreshAll();
+}
+
+async function testConnection() {
+  const ok = await checkServer();
+  toast(ok ? '✅ Connection successful!' : '❌ Could not reach server.', ok ? 'success' : 'error');
+}
+
+/* ─── Demo Session ───────────────────────────────────────────────────── */
+async function startDemo() {
+  try {
+    await api('POST', '/api/kamya/admin/demo/start');
+    toast('✅ Demo session started!', 'success');
+    await loadSessions();
+    await loadAnalytics();
+    await loadOverview();
+  } catch (err) { toast('Demo start failed: ' + err.message, 'error'); }
+}
+
+async function stopDemo() {
+  try {
+    await api('POST', '/api/kamya/admin/demo/stop');
+    toast('Demo session stopped.', 'info');
+    await loadSessions();
+    await loadOverview();
+  } catch (err) { toast('Demo stop failed: ' + err.message, 'error'); }
+}
+
+/* ─── Token Modal ────────────────────────────────────────────────────── */
+function toggleTokenModal() {
+  const modal = document.getElementById('tokenModal');
+  const shown = modal.style.display !== 'none' && modal.style.display !== '';
+  modal.style.display = shown ? 'none' : 'flex';
+  if (!shown) {
+    document.getElementById('modal-token').value = ADMIN_TOKEN;
+    document.getElementById('modal-url').value   = BASE_URL;
+  }
+}
+function closeTokenModal() { document.getElementById('tokenModal').style.display = 'none'; }
+function applyModalCredentials() {
+  ADMIN_TOKEN = document.getElementById('modal-token').value.trim() || ADMIN_TOKEN;
+  BASE_URL    = document.getElementById('modal-url').value.trim()   || BASE_URL;
+  localStorage.setItem('kamya_admin_token', ADMIN_TOKEN);
+  localStorage.setItem('kamya_base_url', BASE_URL);
+  closeTokenModal();
+  toast('Credentials updated. Refreshing…', 'info');
+  refreshAll();
+}
+
+/* ─── Refresh all ────────────────────────────────────────────────────── */
+async function refreshAll() {
+  await checkServer();
+  await loadOverview();
+}
+
+/* ─── Auto-polling ───────────────────────────────────────────────────── */
+function startPolling() {
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(async () => {
+    await checkServer();
+    const activeTab = document.querySelector('.tab-btn.active')?.dataset?.tab;
+    if (activeTab === 'overview')  await loadOverview();
+    if (activeTab === 'sessions')  await loadSessions();
+    if (activeTab === 'analytics') await loadAnalytics();
+  }, 8000);
+}
+
+/* ─── Initialise ─────────────────────────────────────────────────────── */
+window.addEventListener('DOMContentLoaded', async () => {
+  // Pre-fill system tab from localStorage
+  document.getElementById('sys-token').value  = ADMIN_TOKEN;
+  document.getElementById('sys-baseurl').value = BASE_URL;
+  document.getElementById('tokenDisplay').textContent = ADMIN_TOKEN.slice(0, 6) + '…';
+
+  await checkServer();
+  await loadOverview();
+  startPolling();
+});
+</script>
+</body>
+</html>

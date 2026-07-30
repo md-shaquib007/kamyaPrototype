@@ -4,8 +4,35 @@ const crypto = require("crypto");
 const path = require("path");
 const { Agent: UndiciAgent } = require("undici");
 const WebSocket = require("ws");
-const { loadSystemInstructionFile } = require("../src/system-instructions");
-const { streamGeminiLiveTts } = require("../gemini-tts-service");
+const fs = require("fs");
+
+let loadSystemInstructionFile;
+try {
+  loadSystemInstructionFile = require("../src/system-instructions").loadSystemInstructionFile;
+} catch {
+  loadSystemInstructionFile = (filePath) => {
+    try {
+      return fs.readFileSync(filePath, "utf8");
+    } catch {
+      return "You are Kamya, an empathetic health coach and real-time AI voice assistant.";
+    }
+  };
+}
+
+let streamGeminiLiveTts;
+try {
+  streamGeminiLiveTts = require("../gemini-tts-service").streamGeminiLiveTts;
+} catch {
+  streamGeminiLiveTts = async () => { throw new Error("Gemini Live TTS service is not configured."); };
+}
+
+const BehaviorKernel = require("./ai/behavior-kernel");
+const { CallPlanner } = require("./ai/planner");
+const MemoryEngine = require("./ai/memory");
+const AnalyticsCollector = require("./analytics/collector");
+
+const memoryEngine = new MemoryEngine();
+const analyticsCollector = new AnalyticsCollector();
 
 const KAMYA_PROMPT_PATH = process.env.KAMYA_SYSTEM_PROMPT_PATH
   || path.join(__dirname, "System Instructions", "Kamya Health Coach - System Prompt.txt");
@@ -241,6 +268,9 @@ function startKamyaSocketIo(socket) {
     greeted: false,
     callMode: "browser",
     profile: normalizeKamyaProfile(null),
+    behaviorKernel: new BehaviorKernel(),
+    callPlanner: new CallPlanner(),
+    callerMemory: null,
   };
 
   const emitStatus = (stateName, message) => {

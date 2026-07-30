@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kamya — Live Operator Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #090d16;
+      --card-bg: rgba(18, 25, 41, 0.75);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --accent-cyan: #00f2fe;
+      --accent-blue: #4facfe;
+      --accent-emerald: #10b981;
+      --accent-rose: #f43f5e;
+      --text-main: #f3f4f6;
+      --text-sub: #9ca3af;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background-image: 
+        radial-gradient(at 0% 0%, rgba(79, 172, 254, 0.12) 0px, transparent 50%),
+        radial-gradient(at 100% 100%, rgba(0, 242, 254, 0.1) 0px, transparent 50%);
+    }
+
+    header {
+      padding: 1.25rem 2rem;
+      border-bottom: 1px solid var(--card-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      backdrop-filter: blur(12px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 1.4rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .status-badge {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.4rem 0.9rem;
+      border-radius: 9999px;
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      color: var(--accent-emerald);
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-emerald);
+      box-shadow: 0 0 8px var(--accent-emerald);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    main {
+      padding: 2rem;
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 1.5rem;
+      flex: 1;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 1.5rem;
+      backdrop-filter: blur(16px);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    }
+
+    .card-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin-bottom: 1.25rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--text-sub);
+    }
+
+    .transcript-box {
+      height: 420px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      padding-right: 0.5rem;
+    }
+
+    .msg {
+      max-width: 80%;
+      padding: 0.85rem 1.1rem;
+      border-radius: 14px;
+      font-size: 0.95rem;
+      line-height: 1.45;
+    }
+
+    .msg.user {
+      align-self: flex-start;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-bottom-left-radius: 4px;
+    }
+
+    .msg.agent {
+      align-self: flex-end;
+      background: linear-gradient(135deg, rgba(0, 242, 254, 0.15), rgba(79, 172, 254, 0.15));
+      border: 1px solid rgba(79, 172, 254, 0.3);
+      border-bottom-right-radius: 4px;
+    }
+
+    .msg-meta {
+      font-size: 0.75rem;
+      color: var(--text-sub);
+      margin-bottom: 0.25rem;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .metric-item {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--card-border);
+      padding: 1rem;
+      border-radius: 12px;
+      text-align: center;
+    }
+
+    .metric-value {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--accent-cyan);
+      margin-top: 0.25rem;
+    }
+
+    .metric-label {
+      font-size: 0.8rem;
+      color: var(--text-sub);
+    }
+
+    .action-btn {
+      width: 100%;
+      padding: 0.85rem;
+      border: none;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      margin-bottom: 0.75rem;
+    }
+
+    .btn-interrupt {
+      background: rgba(244, 63, 94, 0.2);
+      border: 1px solid rgba(244, 63, 94, 0.4);
+      color: var(--accent-rose);
+    }
+
+    .btn-interrupt:hover {
+      background: rgba(244, 63, 94, 0.35);
+    }
+
+    .btn-transfer {
+      background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
+      color: #000;
+    }
+
+    .btn-transfer:hover {
+      opacity: 0.9;
+    }
+
+    .waveform {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      height: 40px;
+      margin-top: 1rem;
+    }
+
+    .bar {
+      width: 4px;
+      height: 10px;
+      background: var(--accent-blue);
+      border-radius: 2px;
+      animation: wave 1.2s infinite ease-in-out;
+    }
+
+    .bar:nth-child(2) { animation-delay: 0.2s; }
+    .bar:nth-child(3) { animation-delay: 0.4s; }
+    .bar:nth-child(4) { animation-delay: 0.6s; }
+
+    @keyframes wave {
+      0%, 100% { height: 10px; }
+      50% { height: 32px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <span>⚡ Kamya</span>
+      <span style="font-weight: 300; font-size: 0.9rem; color: var(--text-sub)">Real-Time Operator Control</span>
+    </div>
+    <div class="status-badge">
+      <div class="status-dot"></div>
+      <span>LIVE CALL IN PROGRESS</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- Left Column: Live Transcript -->
+    <div class="card">
+      <div class="card-title">
+        <span>Live Call Transcript</span>
+        <span style="font-size: 0.85rem; color: var(--accent-cyan)">Caller: +91 98765 43210</span>
+      </div>
+
+      <div class="transcript-box" id="transcript">
+        <div class="msg user">
+          <div class="msg-meta">Caller • 00:04</div>
+          Hello, is this Kamya? I was having some trouble with my daily health routine.
+        </div>
+
+        <div class="msg agent">
+          <div class="msg-meta">Kamya AI • 00:06</div>
+          Hmm... Haan, I am Kamya! I'd love to help you with that. Tell me a bit more about what's been bothering you?
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Metrics & Controls -->
+    <div class="card">
+      <div class="card-title">Latency & Telemetry</div>
+
+      <div class="metrics-grid">
+        <div class="metric-item">
+          <div class="metric-label">STT Latency</div>
+          <div class="metric-value">120ms</div>
+        </div>
+        <div class="metric-item">
+          <div class="metric-label">LLM Latency</div>
+          <div class="metric-value">280ms</div>
+        </div>
+        <div class="metric-item">
+          <div class="metric-label">TTS Latency</div>
+          <div class="metric-value">140ms</div>
+        </div>
+        <div class="metric-item">
+          <div class="metric-label">Total Response</div>
+          <div class="metric-value" style="color: var(--accent-emerald)">540ms</div>
+        </div>
+      </div>
+
+      <div class="card-title">Operator Controls</div>
+      <button class="action-btn btn-interrupt" onclick="triggerInterrupt()">🛑 Force AI Interrupt</button>
+      <button class="action-btn btn-transfer" onclick="transferCall()">📞 Transfer to Human Operator</button>
+
+      <div class="waveform">
+        <div class="bar"></div>
+        <div class="bar"></div>
+        <div class="bar"></div>
+        <div class="bar"></div>
+        <div class="bar"></div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    function triggerInterrupt() {
+      alert("Sent immediate barge-in / interrupt signal to AI Engine.");
+    }
+    function transferCall() {
+      alert("Transferring active call to human operator line...");
+    }
+  </script>
+</body>
+</html>
